@@ -1,0 +1,20 @@
+.kanban-board {
+    overflow-x: auto;
+    /* Pour scroll horizontal si beaucoup de colonnes */
+}
+
+.kanban-column {
+    min-width: 300px;
+    margin: 0 5px;
+}
+
+.kanban-item {
+    cursor: move;
+    /* Pour indiquer drag-and-drop futur */
+    transition: transform 0.2s;
+}
+
+.kanban-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}

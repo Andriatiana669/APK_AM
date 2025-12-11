@@ -1,0 +1,46 @@
+{% extends 'poste/dashboard.html' %}
+{% load static %}
+
+{% block title %}Kanban - {{ user.poste }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2>Kanban pour {{ user.get_poste_display }}</h2>
+    
+    <!-- Tableau Kanban : Colonnes pour chaque étape -->
+    <div class="row kanban-board">
+        {% for column in kanban_columns %}
+        <div class="col-md-{{ col_width }} kanban-column">
+            <div class="card">
+                <div class="card-header">
+                    <h5>{{ column.name }}</h5>
+                    <span class="badge badge-secondary">{{ column.items|length }} items</span>
+                </div>
+                <div class="card-body kanban-items">
+                    {% for item in column.items %}
+                    <div class="kanban-item card mb-2">
+                        <div class="card-body p-2">
+                            <h6>{{ item.title|default:"Item sans titre" }}</h6>
+                            <p class="small">{{ item.description|default:"Pas de description" }}</p>
+                            <small class="text-muted">{{ item.agency|default:"Agence non spécifiée" }}</small>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">Aucun item pour le moment.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/Kanban.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/Kanban.js' %}"></script>
+{% endblock %}
+
+{% endblock %}
