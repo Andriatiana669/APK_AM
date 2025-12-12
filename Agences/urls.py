@@ -26,15 +26,17 @@ urlpatterns = [
     path('profil/', views.profil_view, name='profil'),
     path('profil/modifier/', views.modifier_profil_view, name='modifier_profil'),
     
-    # Agency and user switching
-    path('agences/', views.agencies_view, name='agences'),
-    path('switch/', views.switch_view, name='switch'),
+    # Action
+    path('action/agences/', views.agencies_view, name='agences'),
+    path('action/switch/', views.switch_view, name='switch'),
+    path('action/importation/', views.importation_view, name='importation'),
     
     # Vue views (à implémenter plus tard)
     path('vue/calendrier/', views.calendrier_view, name='calendrier'),
     path('vue/gantt/', views.gantt_view, name='gantt'),
     path('vue/kanban/', views.kanban_view, name='kanban'),
     path('vue/timeline/', views.timeline_view, name='timeline'),
+
     
     # API endpoints
     path('api/', include(router.urls)),
@@ -43,4 +45,5 @@ urlpatterns = [
     
     # Filtre view
     path('filtre/', views.filtre_view, name='filtre'),
+
 ]

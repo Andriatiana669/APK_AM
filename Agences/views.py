@@ -193,28 +193,113 @@ def switch_view(request):
 @login_required
 def agencies_view(request):
     """Display all agencies with member count breakdown by poste."""
+    # Récupérer les filtres depuis les paramètres GET
+    selected_agencies = request.GET.getlist('agencies')
+    selected_postes = request.GET.getlist('postes')
+    selected_users = request.GET.getlist('users')
+    
+    # Base queryset
     agencies = Agency.objects.all()
+    users = User.objects.filter(is_active=True)
     poste_choices = User.Poste.choices
-
-    # enrich agencies with poste breakdown
+    
+    # Appliquer les filtres si présents
+    if selected_agencies:
+        agencies = agencies.filter(id__in=selected_agencies)
+    
+    # Filtrer les agences en fonction des utilisateurs sélectionnés
+    if selected_users:
+        # Récupérer les agences des utilisateurs sélectionnés
+        user_agencies = User.objects.filter(
+            id__in=selected_users, 
+            agence__isnull=False
+        ).values_list('agence_id', flat=True).distinct()
+        
+        if user_agencies:
+            agencies = agencies.filter(id__in=user_agencies)
+    
+    # Filtrer les agences en fonction des postes sélectionnés
+    if selected_postes:
+        # Récupérer les agences ayant des membres avec les postes sélectionnés
+        poste_agencies = User.objects.filter(
+            poste__in=selected_postes,
+            agence__isnull=False
+        ).values_list('agence_id', flat=True).distinct()
+        
+        if poste_agencies:
+            agencies = agencies.filter(id__in=poste_agencies)
+    
+    # enrich agencies with poste breakdown (après filtrage)
     agencies_data = []
+    total_members_all = 0
+    total_commerciaux = 0
+    total_production = 0
+    
     for agency in agencies:
         poste_breakdown = {}
+        
+        # Filtrer les membres selon les filtres applicables
+        members = agency.members.all()
+        
+        # Appliquer filtre poste sur les membres
+        if selected_postes:
+            members = members.filter(poste__in=selected_postes)
+        
+        # Appliquer filtre utilisateur sur les membres
+        if selected_users:
+            members = members.filter(id__in=selected_users)
+        
+        # Calculer la répartition par poste (sur les membres filtrés)
         for poste_value, poste_label in poste_choices:
-            count = agency.members.filter(poste=poste_value).count()
+            count = members.filter(poste=poste_value).count()
             poste_breakdown[poste_label] = count
+            
+            # Accumulate totals
+            if poste_label == "Commercial":
+                total_commerciaux += count
+            elif poste_label == "Production":
+                total_production += count
+        
+        member_count = members.count()
+        total_members_all += member_count
+        
+        # Préparer les membres filtrés pour l'affichage (limité à 5)
+        filtered_members = members[:5]
+        
         agencies_data.append({
             'agency': agency,
             'poste_breakdown': poste_breakdown,
-            'total_members': agency.member_count(),
+            'total_members': member_count,
+            'filtered_members': filtered_members,  # Membres après filtrage
+            'has_filtered_members': members.count() > 0,  # Indicateur
         })
 
     context = {
+        # Données pour les agences
         'agencies_data': agencies_data,
         'poste_choices': poste_choices,
+        'total_agencies': len(agencies_data),
+        'total_members_all': total_members_all,
+        'total_commerciaux': total_commerciaux,
+        'total_production': total_production,
+        
+        # Données pour le filtre
+        'agencies': Agency.objects.all(),  # Toutes les agences pour le filtre
+        'users': User.objects.filter(is_active=True).order_by('first_name', 'last_name'),
+        'selected_agencies': selected_agencies,
+        'selected_postes': selected_postes,
+        'selected_users': selected_users,
+        
+        # Indicateurs de filtrage
+        'has_filters': bool(selected_agencies or selected_postes or selected_users),
+        'filter_count': len(selected_agencies) + len(selected_postes) + len(selected_users),
     }
     return render(request, 'action/agence.html', context)
 
+
+@login_required
+def importation_view(request):
+    return render(request, 'vue/importation.html')
 
 @login_required
 def profil_view(request):
@@ -226,9 +311,7 @@ def profil_view(request):
 
 @login_required
 def modifier_profil_view(request):
-    """Allow user to modify their profile except 'poste' and 'agence'."""
     user = request.user
-    context = {'user': user}
     if request.method == 'POST':
         first_name = request.POST.get('first_name')
         last_name = request.POST.get('last_name')
@@ -250,12 +333,10 @@ def modifier_profil_view(request):
             user.email = email
             if password:
                 user.set_password(password)
-            # handle photo
             if request.FILES:
                 photo = request.FILES.get('photo')
                 if photo:
                     user.photo = photo
-            # update prestation types
             if prestation_ids:
                 prestations = PrestationType.objects.filter(pk__in=prestation_ids)
                 user.prestation_types.set(prestations)
@@ -263,11 +344,17 @@ def modifier_profil_view(request):
                 user.prestation_types.clear()
 
             user.save()
-            context['success'] = "Profil mis à jour."
-        else:
-            context['errors'] = errors
+            messages.success(request, "Profil mis à jour avec succès !")
+            return redirect('profil')  # Assure-toi que 'profil' est le nom de l'URL pour profil_view
 
-    context['prestations'] = PrestationType.objects.all().order_by('name')
+        else:
+            for error in errors:
+                messages.error(request, error)
+
+    context = {
+        'user': user,
+        'prestations': PrestationType.objects.all().order_by('name')
+    }
     return render(request, 'auth/modifier_profil.html', context)
 
 
@@ -305,52 +392,7 @@ def prod_view(request):
 
 @login_required
 def kanban_view(request):
-    user = request.user
-    poste = user.poste
-
-    # Définir les étapes (colonnes) par poste
-    if poste == 'COMM':
-        columns = [
-            {'name': 'En attente', 'items': []},  # Mock items vides
-            {'name': 'En cours', 'items': []},
-            {'name': 'Gagné', 'items': []},
-            {'name': 'Perdu', 'items': []},
-        ]
-    elif poste == 'CA':
-        columns = [
-            {'name': 'AO Gagné', 'items': []},
-            {'name': 'Terrain France', 'items': []},
-            {'name': 'Traitement France', 'items': []},
-            {'name': 'Envoi des données à Mada', 'items': []},
-            {'name': 'Reprise France', 'items': []},
-            {'name': 'Complément', 'items': []},
-            {'name': 'Prod en cours Mada', 'items': []},
-            {'name': 'Validation Livraison', 'items': []},
-            {'name': 'Livraison Validé', 'items': []},
-        ]
-    elif poste == 'PROD':
-        columns = [
-            {'name': 'Réception des données en France', 'items': []},
-            {'name': 'Envoie de reprise en France', 'items': []},
-            {'name': 'Complément', 'items': []},
-            {'name': 'Constat', 'items': []},
-            {'name': 'Prod en cours Mada', 'items': []},
-            {'name': 'Livraison Non Validé', 'items': []},
-            {'name': 'Livraison Validé', 'items': []},
-        ]
-    else:
-        # Fallback pour dashboard générique
-        columns = [
-            {'name': 'En attente', 'items': []},
-        ]
-
-    context = {
-        'user': user,
-        'poste': poste,
-        'kanban_columns': columns,
-        'agencies': Agency.objects.all(),  # Pour cohérence avec les autres vues
-    }
-    return render(request, 'vue/Kanban.html', context)
+    return render(request, 'vue/Kanban.html')
 
 @login_required
 def calendrier_view(request):
@@ -367,7 +409,16 @@ def timeline_view(request):
 
 @login_required
 def filtre_view(request):
-    return render(request, 'filtre/filtre.html')
+    """Vue pour tester le filtre seul"""
+    context = {
+        'agencies': Agency.objects.all(),
+        'users': User.objects.filter(is_active=True),
+        'poste_choices': User.Poste.choices,
+        'selected_agencies': request.GET.getlist('agencies'),
+        'selected_postes': request.GET.getlist('postes'),
+        'selected_users': request.GET.getlist('users'),
+    }
+    return render(request, 'filtre/filtre.html', context)
 
 
 

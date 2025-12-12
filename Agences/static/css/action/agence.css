@@ -1,0 +1,54 @@
+/* Fix z-index : Cards basses pour dropdowns au-dessus */
+.card {
+    position: relative;
+    z-index: 1 !important;
+    isolation: isolate;  /* Brise stacking context des shadows */
+    border-radius: 10px;
+    border: none;
+}
+
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+    z-index: 1 !important;
+    isolation: isolate;
+}
+
+.card-body,
+.card-footer {
+    z-index: 1 !important;
+    isolation: isolate;
+}
+
+/* Ombre custom légère sans conflit */
+.card.shadow,
+.card.shadow-sm {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+}
+
+.opacity-75 {
+    opacity: 0.75;
+}
+
+.agency-members {
+    max-height: 200px;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+.agency-members::-webkit-scrollbar {
+    width: 5px;
+}
+
+.agency-members::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+.agency-members::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+}
+
+.agency-members::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}

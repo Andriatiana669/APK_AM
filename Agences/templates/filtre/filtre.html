@@ -1,0 +1,228 @@
+{% load static %}
+{% load custom_filters %}
+
+<div class="card mb-4 shadow-sm">
+    <div class="card-header bg-light">
+        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtres</h5>
+    </div>
+
+    <div class="card-body">
+        <form id="filterForm" method="GET" action="">
+
+            <!-- 🔘 DROPDOWNS HORIZONTAUX – ANCRAGE Z-INDEX COMME DANS TON EXEMPLE QUI MARCHE -->
+            <div class="row mb-3" style="position: relative; z-index: 1050;">  <!-- ← CLÉ DU FIX -->
+
+                <!-- Bouton Agences -->
+                <div class="col-md-4 mb-2">
+                    <div class="dropdown">  <!-- ← Wrapper explicite Bootstrap -->
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex align-items-center justify-content-between filter-dropdown"
+                                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-building me-1"></i>Agences
+                            <small class="text-muted">({{ agencies|length }})</small>
+                        </button>
+                        <div class="dropdown-menu p-3" style="max-height: 300px; overflow-y: auto; min-width: 250px;">
+                            {% if agencies %}
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input agencies-checkbox" type="checkbox" id="select_all_agencies" onclick="toggleAll('agencies')">
+                                    <label class="form-check-label fw-bold" for="select_all_agencies">Toutes les agences</label>
+                                </div>
+                                <hr class="my-2">
+                                {% for agency in agencies %}
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input agencies-checkbox" type="checkbox"
+                                               name="agencies" value="{{ agency.id }}"
+                                               id="agency_{{ agency.id }}"
+                                               {% if agency.id|stringformat:"s" in selected_agencies %}checked{% endif %}>
+                                        <label class="form-check-label d-flex justify-content-between" for="agency_{{ agency.id }}">
+                                            <span>
+                                                <span class="color-dot me-2" style="background-color: {{ agency.color }};"></span>
+                                                {{ agency.name }}
+                                            </span>
+                                            <small class="text-muted">{{ agency.member_count }} membre(s)</small>
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted small mb-0">Aucune agence disponible</p>
+                            {% endif %}
+                        </div>
+                    </div>  <!-- Fin .dropdown -->
+                </div>
+
+                <!-- Bouton Postes -->
+                <div class="col-md-4 mb-2">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex align-items-center justify-content-between filter-dropdown"
+                                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-briefcase me-1"></i>Postes
+                            <small class="text-muted">({{ poste_choices|length }})</small>
+                        </button>
+                        <div class="dropdown-menu p-3" style="max-height: 300px; overflow-y: auto; min-width: 250px;">
+                            {% if poste_choices %}
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input postes-checkbox" type="checkbox" id="select_all_postes" onclick="toggleAll('postes')">
+                                    <label class="form-check-label fw-bold" for="select_all_postes">Tous les postes</label>
+                                </div>
+                                <hr class="my-2">
+                                {% for poste_value, poste_label in poste_choices %}
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input postes-checkbox" type="checkbox"
+                                               name="postes" value="{{ poste_value }}"
+                                               id="poste_{{ poste_value }}"
+                                               {% if poste_value in selected_postes %}checked{% endif %}>
+                                        <label class="form-check-label" for="poste_{{ poste_value }}">{{ poste_label }}</label>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted small mb-0">Aucun poste disponible</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bouton Utilisateurs -->
+                <div class="col-md-4 mb-2">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex align-items-center justify-content-between filter-dropdown"
+                                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-users me-1"></i>Utilisateurs
+                            <small class="text-muted">({{ users|length }})</small>
+                        </button>
+                        <div class="dropdown-menu p-3" style="max-height: 350px; overflow-y: auto; min-width: 250px;">
+                            {% if users %}
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input users-checkbox" type="checkbox" id="select_all_users" onclick="toggleAll('users')">
+                                    <label class="form-check-label fw-bold" for="select_all_users">Tous les utilisateurs</label>
+                                </div>
+                                <hr class="my-2">
+                                {% for u in users %}
+                                    <div class="form-check d-flex align-items-center mb-2">
+                                        <input class="form-check-input users-checkbox" type="checkbox"
+                                               name="users" value="{{ u.id }}"
+                                               id="user_{{ u.id }}"
+                                               {% if u.id|stringformat:"s" in selected_users %}checked{% endif %}>
+                                        <label class="form-check-label d-flex align-items-center ms-2" for="user_{{ u.id }}">
+                                            {% if u.photo %}
+                                                <img src="{{ u.photo.url }}" class="rounded-circle me-2" style="width: 25px; height: 25px; object-fit: cover;">
+                                            {% else %}
+                                                <div class="rounded-circle bg-secondary me-2 d-flex align-items-center justify-content-center" style="width: 25px; height: 25px;">
+                                                    <i class="fas fa-user text-white" style="font-size: 0.7rem;"></i>
+                                                </div>
+                                            {% endif %}
+                                            {{ u.get_full_name|default:u.username }}
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted small mb-0">Aucun utilisateur disponible</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+            </div>  <!-- Fin row z-index -->
+
+            <!-- 🔘 BOUTONS ACTION -->
+            <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetFilters()">
+                    <i class="fas fa-redo me-1"></i>Réinitialiser
+                </button>
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="fas fa-filter me-1"></i>Appliquer les filtres
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<style>
+    .color-dot { 
+        width: 10px; 
+        height: 10px; 
+        display: inline-block; 
+        border-radius: 50%; 
+        vertical-align: middle; 
+    }
+    .form-check-label { 
+        cursor: pointer; 
+        padding: 2px 0; 
+    }
+    .form-check { 
+        margin-bottom: 5px; 
+    }
+    .dropdown-menu {
+        z-index: 1050 !important;  /* Standard Bootstrap pour dropdowns – hérité du parent row */
+        max-height: 300px;
+        overflow-y: auto;
+        min-width: 250px;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+    .dropdown-menu.show { display: block !important; }  /* Force show comme dans ton exemple */
+    /* Styles boutons comme dans l'exemple */
+    .filter-dropdown { background-color: #f8f9fa; border-color: #dee2e6; text-align: left; }
+    .filter-dropdown:hover { background-color: #e9ecef; }
+    /* Mobile : z-index hérité du collapse */
+    #mobileFilters .dropdown-menu { z-index: 1050 !important; }
+</style>
+
+<script>
+// ← SUPPRIME LE LISTENER SCROLL – IL CAUSAIT LES SAUTS SUR HOVER
+// Toggle tous
+function toggleAll(type) {
+    const checkboxes = document.querySelectorAll(`.${type}-checkbox`);
+    const selectAll = document.getElementById(`select_all_${type}`);
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+    updateSelectAllCheckbox(type);
+}
+
+// Reset filtre
+function resetFilters() {
+    document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+    document.getElementById('filterForm').submit();
+}
+
+// Update état select_all avec correction indeterminate
+function updateSelectAllCheckbox(type) {
+    const checkboxes = document.querySelectorAll(`.${type}-checkbox`);
+    const selectAll = document.getElementById(`select_all_${type}`);
+    if (!selectAll) return;
+
+    const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+    const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+
+    selectAll.checked = allChecked;
+
+    // Force rendu correct de la coche
+    setTimeout(() => {
+        selectAll.indeterminate = anyChecked && !allChecked;
+    }, 0);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    ['agencies','postes','users'].forEach(type => {
+        document.querySelectorAll(`.${type}-checkbox`).forEach(cb => {
+            cb.addEventListener('change', () => updateSelectAllCheckbox(type));
+        });
+        updateSelectAllCheckbox(type);
+    });
+
+    // Préserve GET params existants
+    document.getElementById('filterForm').addEventListener('submit', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        urlParams.forEach((value,key)=>{
+            if(!['agencies','postes','users','page'].includes(key)){
+                const input = document.createElement('input');
+                input.type='hidden'; input.name=key; input.value=value;
+                this.appendChild(input);
+            }
+        });
+    });
+
+    // ← AJOUT : Empêche fermeture au clic dedans (comme dans ton exemple)
+    document.querySelectorAll('.dropdown-menu').forEach(menu => {
+        menu.addEventListener('click', e => e.stopPropagation());
+    });
+});
+</script>
