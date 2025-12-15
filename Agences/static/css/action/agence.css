@@ -1,30 +1,62 @@
-/* Fix z-index : Cards basses pour dropdowns au-dessus */
-.card {
+/* ========== AGENCY CARD STYLES (identique au design Bootstrap .card) ========== */
+.agency-card-wrapper {
     position: relative;
-    z-index: 1 !important;
-    isolation: isolate;  /* Brise stacking context des shadows */
-    border-radius: 10px;
-    border: none;
+    z-index: 1;
 }
 
-.card-header {
-    border-radius: 10px 10px 0 0 !important;
-    z-index: 1 !important;
-    isolation: isolate;
+.agency-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    word-wrap: break-word;
+    background-color: #fff;
+    background-clip: border-box;
+    border: 1px solid rgba(0,0,0,.125);
+    border-radius: 0.75rem;
+    height: 100%;
+    position: relative;
+    /* Ombre identique à .shadow-sm */
+    box-shadow: 0 .125rem .25rem rgba(0,0,0,.075);
+    transition: all 0.3s ease;
 }
 
-.card-body,
-.card-footer {
-    z-index: 1 !important;
-    isolation: isolate;
+/* Effet hover identique */
+.agency-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
 }
 
-/* Ombre custom légère sans conflit */
-.card.shadow,
-.card.shadow-sm {
-    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+/* Header */
+.agency-card-header {
+    padding: 1rem 1.25rem;
+    margin-bottom: 0;
+    border-bottom: 1px solid rgba(0,0,0,.125);
+    border-radius: 0.75rem 0.75rem 0 0 !important;
 }
 
+.agency-card-header:first-child {
+    border-radius: calc(0.75rem - 1px) calc(0.75rem - 1px) 0 0;
+}
+
+/* Body */
+.agency-card-body {
+    flex: 1 1 auto;
+    padding: 1.25rem;
+}
+
+/* Footer */
+.agency-card-footer {
+    padding: 0.75rem 1.25rem;
+    background-color: #f8f9fa;
+    border-top: 1px solid rgba(0,0,0,.125);
+    border-radius: 0 0 0.75rem 0.75rem !important;
+}
+
+.agency-card-footer:last-child {
+    border-radius: 0 0 calc(0.75rem - 1px) calc(0.75rem - 1px);
+}
+
+/* Autres styles existants */
 .opacity-75 {
     opacity: 0.75;
 }
@@ -51,4 +83,15 @@
 
 .agency-members::-webkit-scrollbar-thumb:hover {
     background: #555;
+}
+
+/* S'assurer que les filtres sont TOUJOURS au-dessus */
+.d-none.d-md-block.mb-4,
+#mobileFilters.collapse.show {
+    z-index: 1060 !important;
+}
+
+/* Pour le message "aucune agence", on peut garder .card car c'est en bas */
+.card.shadow {
+    box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15) !important;
 }

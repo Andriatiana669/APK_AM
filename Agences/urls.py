@@ -25,6 +25,7 @@ urlpatterns = [
     # User management
     path('profil/', views.profil_view, name='profil'),
     path('profil/modifier/', views.modifier_profil_view, name='modifier_profil'),
+    path('profile/<int:user_id>/', views.user_profil, name='user_profil'),
     
     # Action
     path('action/agences/', views.agencies_view, name='agences'),

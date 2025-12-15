@@ -34,7 +34,6 @@
     <!-- ========================== -->
     
     <!-- MOBILE : bouton afficher les filtres -->
-    <!-- MOBILE : bouton afficher les filtres -->
     <div class="d-md-none mb-3">
         <button class="btn btn-outline-primary w-100" type="button" data-bs-toggle="collapse" data-bs-target="#mobileFilters">
             <i class="fas fa-filter me-2"></i>Afficher les filtres
@@ -42,22 +41,21 @@
                 <span class="badge bg-danger ms-2">{{ filter_count }}</span>
             {% endif %}
         </button>
-        <div class="collapse mt-3" id="mobileFilters" style="position: relative; z-index: 1050;">  <!-- ← AJOUT ICI -->
+        <div class="collapse mt-3" id="mobileFilters" style="position: relative; z-index: 1061;">
             {% include 'filtre/filtre.html' %}
         </div>
     </div>
 
     <!-- DESKTOP : filtre affiché en haut sur toute la largeur -->
-    <div class="d-none d-md-block mb-4">
+    <div class="d-none d-md-block mb-4 position-relative" style="z-index: 1060;">
         {% include 'filtre/filtre.html' %}
     </div>
-
 
     <!-- ========================== -->
     <!--     FILTRES ACTIVÉS       -->
     <!-- ========================== -->
     {% if has_filters %}
-    <div class="card mb-4 shadow-sm">
+    <div class="card mb-4 shadow-sm" style="position: relative; z-index: 1;">
         <div class="card-body py-2">
             <div class="d-flex align-items-center">
                 <small class="text-muted me-3">Filtres actifs :</small>
@@ -114,17 +112,17 @@
     </div>
     {% endif %}
 
-
     <!-- ========================== -->
     <!--     LISTE DES AGENCES     -->
     <!-- ========================== -->
-    <div class="row">
+    <div class="row" style="position: relative; z-index: 1;">
         {% if agencies_data %}
             {% for agency_data in agencies_data %}
-            <div class="col-md-6 col-lg-4 mb-4">
-                <div class="card h-100 shadow-sm {% if not agency_data.has_filtered_members %}opacity-75{% endif %}">
+            <div class="col-md-6 col-lg-4 mb-4 agency-card-wrapper">
+                <!-- Carte d'agence avec design identique mais sans classe .card -->
+                <div class="agency-card h-100 {% if not agency_data.has_filtered_members %}opacity-75{% endif %}">
                     <!-- Header -->
-                    <div class="card-header text-white" style="background-color: {{ agency_data.agency.color }};">
+                    <div class="agency-card-header text-white" style="background-color: {{ agency_data.agency.color }};">
                         <div class="d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">
                                 <i class="fas fa-city me-2"></i>{{ agency_data.agency.name }}
@@ -136,7 +134,7 @@
                     </div>
 
                     <!-- Body -->
-                    <div class="card-body">
+                    <div class="agency-card-body">
 
                         {% if not agency_data.has_filtered_members and has_filters %}
                         <div class="alert alert-warning small mb-3 py-2">
@@ -215,7 +213,7 @@
                     </div>
 
                     <!-- Footer -->
-                    <div class="card-footer bg-light">
+                    <div class="agency-card-footer bg-light">
                         <div class="d-flex justify-content-between">
                             <small class="text-muted">ID: {{ agency_data.agency.id }}</small>
                             {% if user.agence.id == agency_data.agency.id %}
@@ -225,13 +223,12 @@
                             {% endif %}
                         </div>
                     </div>
-
                 </div>
             </div>
             {% endfor %}
         {% elif has_filters %}
             <div class="col-12">
-                <div class="card shadow">
+                <div class="card shadow" style="position: relative; z-index: 1;">
                     <div class="card-body text-center py-5">
                         <i class="fas fa-filter fa-3x text-muted mb-3"></i>
                         <h4 class="text-muted">Aucune agence ne correspond à vos filtres</h4>
@@ -243,7 +240,7 @@
             </div>
         {% else %}
             <div class="col-12">
-                <div class="card shadow">
+                <div class="card shadow" style="position: relative; z-index: 1;">
                     <div class="card-body text-center py-5">
                         <i class="fas fa-building fa-3x text-muted mb-3"></i>
                         <h4 class="text-muted">Aucune agence n'a été créée</h4>
@@ -253,10 +250,15 @@
             </div>
         {% endif %}
     </div>
-
 </div>
-{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'css/action/agence.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/action/agence.js' %}"></script>
+{% endblock %}
+
+
 {% endblock %}

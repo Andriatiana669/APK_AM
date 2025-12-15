@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required
@@ -16,11 +16,11 @@ def home_view(request):
     user = request.user
     if user.poste:  # Vérif si poste existe
         if user.poste == 'COMM':
-            return redirect('poste/commercial')  # Fix : Nom d'URL exact
+            return redirect('commercial_dashboard')
         elif user.poste == 'CA':
-            return redirect('poste/ca')
+            return redirect('ca_dashboard')
         elif user.poste == 'PROD':
-            return redirect('poste/prod')
+            return redirect('prod_dashboard')
     return redirect('poste/dashboard')  # Fallback
 
 def connexion_view(request):
@@ -163,32 +163,64 @@ def logout_view(request):
     return redirect('auth/login')
 
 
+
 @login_required
 def switch_view(request):
-    """Display all users filterable by agency and poste."""
     users = User.objects.filter(is_active=True)
     agencies = Agency.objects.all()
     poste_choices = User.Poste.choices
 
-    # filter by agency
-    agency_id = request.GET.get('agency')
-    if agency_id:
-        users = users.filter(agence_id=agency_id)
+    # Récupération filtres GET
+    selected_agencies = request.GET.getlist('agencies')
+    selected_postes = request.GET.getlist('postes')
+    selected_users = request.GET.getlist('users')
 
-    # filter by poste
-    poste = request.GET.get('poste')
-    if poste:
-        users = users.filter(poste=poste)
+    # 🔹 Filtre par agences
+    if selected_agencies:
+        users = users.filter(agence_id__in=selected_agencies)
+
+    # 🔹 Filtre par postes
+    if selected_postes:
+        users = users.filter(poste__in=selected_postes)
+
+    # 🔹 ✅ FILTRE PAR UTILISATEURS (CE QUI MANQUAIT)
+    if selected_users:
+        users = users.filter(id__in=selected_users)
 
     context = {
         'users': users,
         'agencies': agencies,
         'poste_choices': poste_choices,
-        'selected_agency': agency_id,
-        'selected_poste': poste,
+
+        # filtres
+        'selected_agencies': selected_agencies,
+        'selected_postes': selected_postes,
+        'selected_users': selected_users,
+
+        # UI
+        'has_filters': bool(selected_agencies or selected_postes or selected_users),
+        'filter_count': len(selected_agencies) + len(selected_postes) + len(selected_users),
     }
+
     return render(request, 'action/switch.html', context)
 
+
+
+@login_required
+def user_profil(request, user_id):
+    """View a user's profile in read-only mode."""
+    try:
+        user_profile = User.objects.select_related('agence').get(id=user_id, is_active=True)
+    except User.DoesNotExist:
+        messages.error(request, "Utilisateur non trouvé.")
+        return redirect('switch')
+    
+    # Récupérer les statistiques de l'utilisateur (ajuste selon tes modèles)
+    context = {
+        'user_profile': user_profile,
+        'is_readonly': True,  # Mode lecture seule
+    }
+    return render(request, 'auth/user_profil.html', context)
 
 @login_required
 def agencies_view(request):
