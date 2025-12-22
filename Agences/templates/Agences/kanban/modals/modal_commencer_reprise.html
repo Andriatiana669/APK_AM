@@ -1,0 +1,128 @@
+<!-- templates/Agences/kanban/modals/modal_commencer_reprise.html -->
+<div class="modal fade" id="modalCommencerReprise{{ ao.id }}" tabindex="-1" aria-labelledby="modalCommencerRepriseLabel{{ ao.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <input type="hidden" name="transition_action" value="commencer_reprise">
+
+                <!-- En-tête -->
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title" id="modalCommencerRepriseLabel{{ ao.id }}">
+                        <i class="fas fa-sync-alt me-2"></i>Commencer la reprise – #{{ ao.num_affaire }}
+                        {% if " - Complement" in ao.num_affaire %}
+                            <span class="badge bg-dark ms-2">COMPLÉMENT</span>
+                        {% endif %}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+
+                <!-- Corps du modal -->
+                <div class="modal-body">
+
+                    <!-- === Contexte de l'AO === -->
+                    <h6 class="text-muted mb-3">Contexte de la reprise</h6>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Numéro d'affaire</label>
+                            <input type="text" class="form-control" value="{{ ao.num_affaire }}" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">État actuel</label>
+                            <input type="text" class="form-control" value="{{ ao.get_etat_ao_display }}" disabled>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Agence</label>
+                            <input type="text" class="form-control" value="{{ ao.agence.name|default:'Non définie' }}" disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Responsable CA</label>
+                            <input type="text" class="form-control" value="{{ ao.resp_ca.get_full_name|default:'Non défini' }}" disabled>
+                        </div>
+
+                        <!-- Information sur la livraison refusée -->
+                        {% if ao.date_validation_livraison and ao.etat_livraison == 'non_validee' %}
+                            <div class="col-12">
+                                <div class="alert alert-danger">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <strong>LIVRAISON REFUSÉE</strong><br>
+                                    <small>
+                                        Le {{ ao.date_validation_livraison|date:"d/m/Y à H:i" }}
+                                        par {{ ao.validated_by.get_full_name|default:ao.validated_by.username }}
+                                    </small>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <!-- Si c'est un AO Complément -->
+                        {% if " - Complement" in ao.num_affaire %}
+                            <div class="col-12">
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>AO COMPLÉMENT</strong><br>
+                                    <small>Cette reprise concerne un complément à l'AO original</small>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- === Planification de la reprise === -->
+                    <hr class="my-4 border-warning">
+
+                    <h6 class="text-warning mb-4">
+                        <i class="fas fa-tools me-2"></i>Planification de la reprise
+                    </h6>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                Date début prévue reprise <span class="text-danger">*</span>
+                            </label>
+                            <input type="datetime-local"
+                                   name="date_debut_prevue_reprise"
+                                   class="form-control"
+                                   value=""
+                                   required>
+                            <small class="text-muted">Date à laquelle la reprise doit démarrer</small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                Date fin prévue reprise <span class="text-danger">*</span>
+                            </label>
+                            <input type="datetime-local"
+                                   name="date_fin_prevue_reprise"
+                                   class="form-control"
+                                   value=""
+                                   required>
+                            <small class="text-muted">Date à laquelle la reprise doit être terminée</small>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-sticky-note me-1"></i>Commentaire / Instructions
+                            </label>
+                            <textarea name="commentaire_reprise_mada"
+                                      class="form-control"
+                                      rows="4"
+                                      placeholder="Décrire les corrections à apporter, les problèmes identifiés, les consignes spécifiques...">{% if ao.commentaire_reprise %}Reprise nécessaire suite à : {{ ao.commentaire_reprise }}{% endif %}</textarea>
+                            <small class="text-muted">Ce commentaire sera visible par l'équipe de production Madagascar</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pied du modal -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Annuler
+                    </button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-play me-1"></i>Démarrer la reprise
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

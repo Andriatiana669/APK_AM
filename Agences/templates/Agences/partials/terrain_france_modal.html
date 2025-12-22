@@ -1,0 +1,82 @@
+<!-- templates/Agences/modals/terrain_france_modal.html -->
+<div class="modal fade" id="modalTerrainFrance{{ ao.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Passer en Terrain France</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="formTerrainFrance{{ ao.id }}" 
+                  onsubmit="passerTerrainFrance(event, {{ ao.id }})">
+                <div class="modal-body">
+                    <input type="hidden" name="action" value="passer_tf">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Numéro d'affaire</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ ao.num_affaire }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nom de l'affaire *</label>
+                            <input type="text" class="form-control" 
+                                   name="nom_affaire" 
+                                   value="{{ ao.num_affaire }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date début prévue TF *</label>
+                            <input type="datetime-local" class="form-control" 
+                                   name="date_debut_prevue_tf" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date fin prévue TF *</label>
+                            <input type="datetime-local" class="form-control" 
+                                   name="date_fin_prevue_tf" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Agence production</label>
+                            <select class="form-select" name="agence_prod">
+                                <option value="">Sélectionner une agence</option>
+                                {% for agency in agencies %}
+                                <option value="{{ agency.id }}">{{ agency.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Responsable Prod</label>
+                            <select class="form-select" name="resp_prod" 
+                                    onchange="filterProdByAgency(this, 'prodUsers{{ ao.id }}')">
+                                <option value="">Sélectionner un responsable</option>
+                                {% for prod in prod_users %}
+                                <option value="{{ prod.id }}" 
+                                        data-agence="{{ prod.agence.id|default:'' }}">
+                                    {{ prod.get_full_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Info supplémentaire</label>
+                        <textarea class="form-control" name="infosup_tf" 
+                                  rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" 
+                            data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">
+                        Confirmer Terrain France
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

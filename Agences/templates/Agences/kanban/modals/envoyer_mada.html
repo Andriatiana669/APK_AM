@@ -1,0 +1,148 @@
+<!-- Modal Envoyer les données à Mada Pour les anciennes dates -->
+
+{% if ao.etat_detail == 'non_recu' %}
+    <div class="alert alert-danger mb-4">
+        <strong>Ré-envoi suite à impossibilité de production (reprise)</strong><br>
+        <small>
+            L'AO original sera mis à jour et débloqué.<br>
+            Cet AO temporaire sera supprimé après envoi.<br>
+            Ancienne date d'envoi : {{ ao.date_envoie|date:"d/m/Y à H:i"|default:"—" }}
+        </small>
+    </div>
+    <p><strong>Motif précédent :</strong> {{ ao.commentaire_reprise|default:"Non précisé" }}</p>
+{% endif %}
+
+
+<!-- Modal Envoyer les données à Mada -->
+<div class="modal fade" id="modalEnvoyerMada{{ ao.id }}" tabindex="-1" aria-labelledby="modalEnvoyerMadaLabel{{ ao.id }}">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <input type="hidden" name="transition_action" value="envoyer_donnees_mada">
+
+                <div class="modal-header {% if ao.etat_detail == 'non_recu' %}bg-warning{% else %}bg-primary{% endif %} text-white">
+                    <h5 class="modal-title" id="modalEnvoyerMadaLabel{{ ao.id }}">
+                        <i class="fas fa-paper-plane"></i>
+                        {% if ao.etat_detail == 'non_recu' %}
+                            Ré-envoyer à Mada – #{{ ao.num_affaire }}
+                        {% else %}
+                            Envoyer les données à Mada – #{{ ao.num_affaire }}
+                        {% endif %}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <!-- Message spécial pour ré-envoi -->
+                    {% if ao.etat_detail == 'non_recu' %}
+                        <div class="alert alert-info mb-4">
+                            <strong>Ré-envoi suite à non-réception</strong><br>
+                            <small>
+                                L'AO original bloqué sera automatiquement <strong>débloqué</strong> et mis à jour avec les nouvelles dates.<br>
+                                Cet AO temporaire ("{{ ao.num_affaire }}") sera supprimé après envoi.
+                            </small>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>Ancienne date d'envoi :</strong>
+                                <span class="badge bg-secondary">
+                                    {{ ao.date_envoie|date:"d/m/Y à H:i"|default:"Non enregistrée" }}
+                                </span>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Numéro d'affaire</label>
+                            <input type="text" class="form-control" value="{{ ao.num_affaire }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nom de l'affaire</label>
+                            <input type="text" class="form-control" value="{{ ao.nom_affaire|default:ao.num_affaire }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Date d'envoi <span class="text-danger">*</span></label>
+                            <input type="datetime-local" name="date_envoie" class="form-control" required
+                                   value="{{ ao.date_envoie|date:'Y-m-d\TH:i'|default_if_none:'' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date de livraison prévue</label>
+                            <input type="date" name="date_livraison_prevue" class="form-control"
+                                   value="{{ ao.date_livraison_prevue|date:'Y-m-d'|default_if_none:'' }}">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Agence</label>
+                            <input type="text" class="form-control" value="{{ ao.agence.name|default:'Non définie' }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Responsable CA</label>
+                            <input type="text" class="form-control" value="{{ ao.resp_ca.get_full_name|default:'Non défini' }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Agence Production (TF)</label>
+                            <input type="text" class="form-control" value="{{ ao.agence_prod_tf.name|default:'Non définie' }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Responsable Production Traitement</label>
+                            <input type="text" class="form-control" value="{{ ao.resp_prod_tf.get_full_name|default:'Non défini' }}" disabled>
+                            <input type="hidden" name="resp_prod_trait" value="{{ ao.resp_prod_tf.id }}">
+                        </div>
+                        
+                        <!-- Sauvegarde -->
+                        <!--
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Responsable Production Envoi</label>
+                            <select name="resp_prod_envoie" class="form-select">
+                                <option value="">-- Choisir un responsable Prod --</option>
+                                {% for prod in prod_users %}
+                                    {% if prod.agence == ao.agence_prod_tf %}
+                                        <option value="{{ prod.id }}"
+                                                {% if prod == ao.resp_prod_envoie or prod == ao.resp_prod_tf and not ao.resp_prod_envoie %}selected{% endif %}>
+                                            {{ prod.get_full_name }}
+                                        </option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Par défaut : même que Terrain France</small>
+                        </div>
+                        -->
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Informations supplémentaires Envoi</label>
+                        <textarea name="infosup_envoie" class="form-control" rows="2" placeholder="Optionnel">{{ ao.infosup_envoie }}</textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Commentaire Envoi</label>
+                        <textarea name="commentaire_envoie" class="form-control" rows="3" placeholder="Optionnel">{{ ao.commentaire_envoie }}</textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane"></i>
+                        {% if ao.etat_detail == 'non_recu' %}
+                            Ré-envoyer et débloquer l'AO original
+                        {% else %}
+                            Envoyer à Mada
+                        {% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,115 @@
+<!-- templates/Agences/kanban/modals/modal_fin_reprise.html -->
+<div class="modal fade" id="modalFinReprise{{ ao.id }}" tabindex="-1" aria-labelledby="modalFinRepriseLabel{{ ao.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <input type="hidden" name="transition_action" value="fin_reprise">
+
+                <!-- En-tête -->
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title" id="modalFinRepriseLabel{{ ao.id }}">
+                        <i class="fas fa-stop me-2"></i>Fin de la reprise – #{{ ao.num_affaire }}
+                        {% if " - Complement" in ao.num_affaire %}
+                            <span class="badge bg-dark ms-2">COMPLÉMENT</span>
+                        {% endif %}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+
+                <!-- Corps du modal -->
+                <div class="modal-body">
+
+                    <!-- === Résumé de la reprise planifiée === -->
+                    <h6 class="text-muted mb-3">Résumé de la reprise planifiée</h6>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label">Début prévu</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ ao.date_debut_prevue_reprise|date:'d/m/Y H:i'|default:'Non planifiée' }}" 
+                                   disabled>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fin prévue</label>
+                            <input type="text" class="form-control" 
+                                   value="{{ ao.date_fin_prevue_reprise|date:'d/m/Y H:i'|default:'Non planifiée' }}" 
+                                   disabled>
+                        </div>
+
+                        {% if ao.commentaire_reprise_mada %}
+                            <div class="col-12">
+                                <label class="form-label">Instructions initiales</label>
+                                <textarea class="form-control" rows="3" disabled>{{ ao.commentaire_reprise_mada }}</textarea>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- === Clôture de la reprise === -->
+                    <hr class="my-4 border-success">
+
+                    <h6 class="text-success mb-4">
+                        <i class="fas fa-check-circle me-2"></i>Clôturer la reprise
+                    </h6>
+
+                    <div class="row g-3">
+                        <!-- Date début réelle -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                Date début réelle <span class="text-danger">*</span>
+                            </label>
+                            <input type="datetime-local"
+                                   name="date_debut_reelle_reprise"
+                                   class="form-control"
+                                   value="{{ ao.date_debut_reelle_reprise|date:'Y-m-d\TH:i'|default:'' }}"
+                                   required>
+                            <small class="text-muted">Date à laquelle la reprise a réellement commencé</small>
+                        </div>
+
+                        <!-- Date fin réelle -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">
+                                Date fin réelle <span class="text-danger">*</span>
+                            </label>
+                            <input type="datetime-local"
+                                   name="date_fin_reelle_reprise"
+                                   class="form-control"
+                                   value=""
+                                   required>
+                            <small class="text-muted">Date à laquelle la reprise a été terminée</small>
+                        </div>
+
+                        <!-- Commentaire de clôture -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-sticky-note me-1"></i>Commentaire de clôture
+                            </label>
+                            <textarea name="commentaire_fin_reprise"
+                                      class="form-control"
+                                      rows="5"
+                                      placeholder="Décrire les corrections apportées, les difficultés rencontrées, les résultats obtenus..."></textarea>
+                            <small class="text-muted">Ce commentaire sera archivé avec l'historique de l'AO</small>
+                        </div>
+                    </div>
+
+                    <!-- === Prochaine étape === -->
+                    <div class="alert alert-info mt-4">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Après la fin de la reprise :</strong><br>
+                        L'AO retournera automatiquement en <strong>"Prod en cours Mada"</strong> pour la production finale.
+                    </div>
+                </div>
+
+                <!-- Pied du modal -->
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Annuler
+                    </button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check me-1"></i>Clôturer la reprise
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

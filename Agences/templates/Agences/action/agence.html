@@ -1,0 +1,264 @@
+{% extends 'Agences/poste/dashboard.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- En-tête -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="fas fa-building me-2"></i>Toutes les Agences</h2>
+            {% if has_filters %}
+            <small class="text-muted">
+                <i class="fas fa-filter me-1"></i>{{ filter_count }} filtre(s) actif(s)
+            </small>
+            {% endif %}
+        </div>
+        <div class="d-flex gap-2">
+            {% if has_filters %}
+            <a href="{% url 'agences' %}" class="btn btn-outline-danger btn-sm">
+                <i class="fas fa-times me-1"></i>Effacer tous les filtres
+            </a>
+            {% endif %}
+            <div class="badge bg-info text-dark p-2">
+                <i class="fas fa-users me-1"></i> 
+                {{ total_agencies }} agence{{ total_agencies|pluralize }}
+                ({{ total_members_all }} membre{{ total_members_all|pluralize }})
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================== -->
+    <!--      FILTRE EN HAUT       -->
+    <!-- ========================== -->
+    
+    <!-- MOBILE : bouton afficher les filtres -->
+    <div class="d-md-none mb-3">
+        <button class="btn btn-outline-primary w-100" type="button" data-bs-toggle="collapse" data-bs-target="#mobileFilters">
+            <i class="fas fa-filter me-2"></i>Afficher les filtres
+            {% if filter_count %}
+                <span class="badge bg-danger ms-2">{{ filter_count }}</span>
+            {% endif %}
+        </button>
+        <div class="collapse mt-3" id="mobileFilters" style="position: relative; z-index: 1061;">
+            {% include 'Agences/filtre/filtre.html' %}
+        </div>
+    </div>
+
+    <!-- DESKTOP : filtre affiché en haut sur toute la largeur -->
+    <div class="d-none d-md-block mb-4 position-relative" style="z-index: 1060;">
+        {% include 'Agences/filtre/filtre.html' %}
+    </div>
+
+    <!-- ========================== -->
+    <!--     FILTRES ACTIVÉS       -->
+    <!-- ========================== -->
+    {% if has_filters %}
+    <div class="card mb-4 shadow-sm" style="position: relative; z-index: 1;">
+        <div class="card-body py-2">
+            <div class="d-flex align-items-center">
+                <small class="text-muted me-3">Filtres actifs :</small>
+                <div class="d-flex flex-wrap gap-2">
+
+                    <!-- Agences cochées -->
+                    {% if selected_agencies %}
+                        {% for agency in agencies %}
+                            {% if agency.id|stringformat:"s" in selected_agencies %}
+                                <span class="badge" style="background-color: {{ agency.color }}; color: white;">
+                                    <i class="fas fa-building me-1"></i>{{ agency.name }}
+                                    <a href="{% url 'agences' %}?{{ request.GET.urlencode|remove_filter_value:'agencies:'|add:agency.id|stringformat:'s' }}"
+                                       class="text-white ms-1 text-decoration-none">
+                                        <i class="fas fa-times"></i>
+                                    </a>
+                                </span>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Postes -->
+                    {% if selected_postes %}
+                        {% for poste_value, poste_label in poste_choices %}
+                            {% if poste_value in selected_postes %}
+                                <span class="badge bg-info">
+                                    <i class="fas fa-briefcase me-1"></i>{{ poste_label }}
+                                    <a href="{% url 'agences' %}?{{ request.GET.urlencode|remove_filter_value:'postes:'|add:poste_value }}"
+                                       class="text-white ms-1 text-decoration-none">
+                                        <i class="fas fa-times"></i>
+                                    </a>
+                                </span>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- Utilisateurs sélectionnés -->
+                    {% if selected_users %}
+                        {% for user_item in users %}
+                            {% if user_item.id|stringformat:"s" in selected_users %}
+                                <span class="badge bg-secondary">
+                                    <i class="fas fa-user me-1"></i>{{ user_item.get_full_name|default:user_item.username }}
+                                    <a href="{% url 'agences' %}?{{ request.GET.urlencode|remove_filter_value:'users:'|add:user_item.id|stringformat:'s' }}"
+                                       class="text-white ms-1 text-decoration-none">
+                                        <i class="fas fa-times"></i>
+                                    </a>
+                                </span>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ========================== -->
+    <!--     LISTE DES AGENCES     -->
+    <!-- ========================== -->
+    <div class="row" style="position: relative; z-index: 1;">
+        {% if agencies_data %}
+            {% for agency_data in agencies_data %}
+            <div class="col-md-6 col-lg-4 mb-4 agency-card-wrapper">
+                <!-- Carte d'agence avec design identique mais sans classe .card -->
+                <div class="agency-card h-100 {% if not agency_data.has_filtered_members %}opacity-75{% endif %}">
+                    <!-- Header -->
+                    <div class="agency-card-header text-white" style="background-color: {{ agency_data.agency.color }};">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                <i class="fas fa-city me-2"></i>{{ agency_data.agency.name }}
+                            </h5>
+                            <span class="badge bg-light text-dark">
+                                {{ agency_data.total_members }} membre{{ agency_data.total_members|pluralize }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Body -->
+                    <div class="agency-card-body">
+
+                        {% if not agency_data.has_filtered_members and has_filters %}
+                        <div class="alert alert-warning small mb-3 py-2">
+                            <i class="fas fa-exclamation-triangle me-1"></i>
+                            Aucun membre ne correspond aux filtres
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <small class="text-muted">Créée le {{ agency_data.agency.created_at|date:"d/m/Y" }}</small>
+                            {% if agency_data.agency.created_by %}
+                                <small class="text-muted d-block">Par {{ agency_data.agency.created_by.get_full_name }}</small>
+                            {% endif %}
+                        </div>
+
+                        <h6 class="border-bottom pb-2">Répartition par poste :</h6>
+                        <div class="mb-3">
+                            {% for poste_value, poste_label in poste_choices %}
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span>
+                                        <i class="fas 
+                                            {% if poste_value == 'COMM' %}fa-chart-line
+                                            {% elif poste_value == 'CA' %}fa-calculator
+                                            {% elif poste_value == 'PROD' %}fa-cogs
+                                            {% else %}fa-user{% endif %}
+                                            me-2 text-muted"></i>
+                                        {{ poste_label }}
+                                    </span>
+                                    <span class="badge bg-secondary">
+                                        {{ agency_data.poste_breakdown|get_item:poste_label }} 
+                                        membre{{ agency_data.poste_breakdown|get_item:poste_label|pluralize }}
+                                    </span>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <h6 class="border-bottom pb-2">Membres :</h6>
+                        <div class="agency-members">
+                            {% for member in agency_data.filtered_members %}
+                                <div class="d-flex align-items-center mb-2">
+                                    {% if member.photo %}
+                                        <img src="{{ member.photo.url }}" 
+                                             class="rounded-circle me-2"
+                                             style="width: 30px; height: 30px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="rounded-circle bg-secondary me-2 d-flex align-items-center justify-content-center" 
+                                             style="width: 30px; height: 30px;">
+                                            <i class="fas fa-user text-white" style="font-size: 0.8rem;"></i>
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <div class="small">{{ member.get_full_name|default:member.username }}</div>
+                                        <small class="text-muted">
+                                            <span class="badge bg-info">{{ member.get_poste_display }}</span>
+                                        </small>
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <p class="text-muted small mb-0">
+                                    {% if has_filters %}
+                                        Aucun membre ne correspond aux filtres
+                                    {% else %}
+                                        Aucun membre dans cette agence
+                                    {% endif %}
+                                </p>
+                            {% endfor %}
+
+                            {% if agency_data.total_members > 5 %}
+                            <div class="text-center mt-2">
+                                <small class="text-muted">
+                                    + {{ agency_data.total_members|add:"-5" }} autre{{ agency_data.total_members|add:"-5"|pluralize }}
+                                </small>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="agency-card-footer bg-light">
+                        <div class="d-flex justify-content-between">
+                            <small class="text-muted">ID: {{ agency_data.agency.id }}</small>
+                            {% if user.agence.id == agency_data.agency.id %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check me-1"></i>Votre agence
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% elif has_filters %}
+            <div class="col-12">
+                <div class="card shadow" style="position: relative; z-index: 1;">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-filter fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">Aucune agence ne correspond à vos filtres</h4>
+                        <a href="{% url 'agences' %}" class="btn btn-primary mt-2">
+                            <i class="fas fa-redo me-1"></i>Réinitialiser les filtres
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12">
+                <div class="card shadow" style="position: relative; z-index: 1;">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-building fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">Aucune agence n'a été créée</h4>
+                        <p class="text-muted">Contactez un administrateur pour créer des agences</p>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/action/agence.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/action/agence.js' %}"></script>
+{% endblock %}
+
+
+{% endblock %}

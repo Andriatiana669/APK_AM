@@ -1,0 +1,134 @@
+{% extends 'Agences/poste/dashboard.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0"><i class="fas fa-edit me-2"></i>Modifier mon Profil</h4>
+                </div>
+                <div class="card-body">
+                    {% if errors %}
+                        <div class="alert alert-danger">
+                            <ul class="mb-0">
+                                {% for error in errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% endif %}
+                    
+                    {% if success %}
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>{{ success }}
+                        </div>
+                    {% endif %}
+
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="first_name" class="form-label">Prénom *</label>
+                                <input type="text" class="form-control" id="first_name" name="first_name" 
+                                       value="{{ user.first_name }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="last_name" class="form-label">Nom</label>
+                                <input type="text" class="form-control" id="last_name" name="last_name" 
+                                       value="{{ user.last_name }}">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="username" class="form-label">Pseudo *</label>
+                                <input type="text" class="form-control" id="username" name="username" 
+                                       value="{{ user.username }}" required disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="email" class="form-label">Email *</label>
+                                <input type="email" class="form-control" id="email" name="email" 
+                                       value="{{ user.email }}" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Nouveau mot de passe (laisser vide pour ne pas changer)</label>
+                            <input type="password" class="form-control" id="password" name="password">
+                            <div class="form-text">Minimum 8 caractères</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="photo" class="form-label">Photo de profil</label>
+                            <input type="file" class="form-control" id="photo" name="photo" accept="image/*">
+                            {% if user.photo %}
+                                <div class="mt-2">
+                                    <small>Photo actuelle :</small>
+                                    <img src="{{ user.photo.url }}" alt="Photo actuelle" class="img-thumbnail mt-1" style="max-width: 100px;">
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Types de prestation</label>
+                            <div class="row">
+                                {% for prestation in prestations %}
+                                    <div class="col-md-4 mb-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" 
+                                                   name="prestation_types" value="{{ prestation.id }}" 
+                                                   id="prestation_{{ prestation.id }}"
+                                                   {% if prestation in user.prestation_types.all %}checked{% endif %}>
+                                            <label class="form-check-label" for="prestation_{{ prestation.id }}">
+                                                {{ prestation.name }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                {% empty %}
+                                    <div class="col-12">
+                                        <p class="text-muted">Aucun type de prestation disponible</p>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Champs non modifiables -->
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-info-circle me-2"></i>Informations non modifiables</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Poste :</strong> 
+                                    <span class="badge bg-info ms-2">{{ user.get_poste_display }}</span>
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Agence :</strong> 
+                                    {% if user.agence %}
+                                        <span class="badge ms-2" style="background-color: {{ user.agence.color }}; color: white;">
+                                            {{ user.agence.name }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted ms-2">Non assigné</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <small class="text-muted">Pour modifier ces informations, contactez un administrateur.</small>
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'profil' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>Enregistrer les modifications
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

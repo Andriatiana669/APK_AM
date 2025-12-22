@@ -1,0 +1,25 @@
+<div class="modal fade" id="modalPeutPasCommencer{{ ao.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <input type="hidden" name="transition_action" value="peux_pas_commencer_prod">
+                <div class="modal-header bg-danger text-white">
+                    <h5>Production impossible</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>La production ne peut pas démarrer pour le moment.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Commentaire obligatoire <span class="text-danger">*</span></label>
+                        <textarea name="commentaire_reprise" class="form-control" rows="4" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger">Confirmer et bloquer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

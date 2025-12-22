@@ -1,0 +1,74 @@
+<!-- Agences/kanban/modals/modal_livraison_reelle.html -->
+<div class="modal fade" id="modalLivraisonReelle{{ ao.id }}" tabindex="-1" 
+     aria-labelledby="modalLivraisonReelleLabel{{ ao.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <input type="hidden" name="transition_action" value="enregistrer_livraison">
+                
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="modalLivraisonReelleLabel{{ ao.id }}">
+                        <i class="fas fa-truck-loading me-2"></i>Livraison réelle – #{{ ao.num_affaire }}
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Après enregistrement, l'AO passera automatiquement en <strong>"Livraison Validée"</strong>.
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">
+                            <i class="fas fa-calendar-day me-1"></i>Date et heure de livraison réelle
+                            <span class="text-danger">*</span>
+                        </label>
+                        <input type="datetime-local" 
+                               name="date_livraison_reelle" 
+                               class="form-control"
+                               value="{{ now|date:'Y-m-d\TH:i' }}"
+                               required>
+                        <small class="text-muted">
+                            Date à laquelle la livraison a été effectivement réalisée
+                        </small>
+                    </div>
+                    
+                    <!-- Informations contextuelles -->
+                    <hr class="my-3">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <strong>Nom affaire:</strong><br>
+                            {{ ao.nom_affaire|default:ao.num_affaire }}
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Date livraison prévue:</strong><br>
+                            {{ ao.date_livraison_prevue|date:"d/m/Y"|default:"—" }}
+                        </div>
+                        {% if ao.date_fin_reelle_prod %}
+                        <div class="col-md-6">
+                            <strong>Production terminée le:</strong><br>
+                            {{ ao.date_fin_reelle_prod|date:"d/m/Y H:i" }}
+                        </div>
+                        {% endif %}
+                        {% if ao.num_affaire|stringformat:"s"|slice:"-12:" == " - Complement" %}
+                        <div class="col-md-6">
+                            <span class="badge bg-warning text-dark">AO COMPLÉMENT</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>Annuler
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-1"></i>Enregistrer la livraison
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,94 @@
+<!-- Modal Commencer Terrain France -->
+<div class="modal fade" id="modalCommencerTF{{ ao.id }}" tabindex="-1" aria-labelledby="modalCommencerTFLabel{{ ao.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <!-- Ancien modèle -->
+                <!-- <input type="hidden" name="action" value="commencer_terrain_france" > -->
+
+                <!-- Nouveau modèle-->
+                <input type="hidden" name="transition_action" value="commencer_terrain_france">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalCommencerTFLabel{{ ao.id }}">
+                        <i class="fas fa-play text-success"></i> Commencer Terrain France – #{{ ao.num_affaire }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Numéro d'affaire</label>
+                            <input type="text" class="form-control" value="{{ ao.num_affaire }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Nom de l'affaire <span class="text-danger">*</span></label>
+                            <input type="text" name="nom_affaire" class="form-control" value="{{ ao.nom_affaire|default:ao.num_affaire }}" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date début prévue TF</label>
+                            <input type="datetime-local" name="date_debut_prevue_tf" class="form-control" value="{{ ao.date_debut_prevue_tf|date:'Y-m-d\TH:i' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date fin prévue TF</label>
+                            <input type="datetime-local" name="date_fin_prevue_tf" class="form-control" value="{{ ao.date_fin_prevue_tf|date:'Y-m-d\TH:i' }}">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Agence</label>
+                            <input type="text" class="form-control" value="{{ ao.agence.name|default:'Non définie' }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Responsable CA</label>
+                            <input type="text" class="form-control" value="{{ ao.resp_ca.get_full_name|default:ao.resp_ca.username }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Agence Production TF <span class="text-danger">*</span></label>
+                            <select name="agence_prod_tf" id="agence_prod_tf_{{ ao.id }}" class="form-select" required>
+                                <option value="">-- Choisir une agence --</option>
+                                {% for agence in agencies %}
+                                    <option value="{{ agence.id }}" {% if agence == ao.agence_prod_tf %}selected{% endif %}>{{ agence.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Responsable Production TF <span class="text-danger">*</span></label>
+                            <select name="resp_prod_tf" id="resp_prod_tf_{{ ao.id }}" class="form-select" required
+                                    data-current-prod-id="{{ ao.resp_prod_tf.id|default:'' }}">
+                                <option value="">-- D'abord choisir l'agence --</option>
+                                {% if ao.resp_prod_tf and ao.agence_prod_tf %}
+                                    <option value="{{ ao.resp_prod_tf.id }}" selected>{{ ao.resp_prod_tf.get_full_name }}</option>
+                                {% endif %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Informations supplémentaires TF</label>
+                        <textarea name="infosup_tf" class="form-control" rows="3">{{ ao.infosup_tf }}</textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" name="submit_btn" class="btn btn-success"><i class="fas fa-save"></i>Enregistrer et Commencer</button>
+                    <!--
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save"></i> Enregistrer et Commencer
+                    </button>
+                    -->
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

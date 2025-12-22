@@ -1,0 +1,74 @@
+<div class="modal fade" id="modalCommencerProd{{ ao.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <input type="hidden" name="transition_action" value="commencer_prod">
+                <div class="modal-header bg-success text-white">
+                    <h5>Commencer le prod – #{{ ao.num_affaire }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Numéro d'affaire</label>
+                            <input type="text" class="form-control" value="{{ ao.num_affaire }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nom de l'affaire</label>
+                            <input type="text" class="form-control" value="{{ ao.nom_affaire|default:ao.num_affaire }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Date début prévue prod</label>
+                            <input type="datetime-local" name="date_debut_prevue_prod" class="form-control"
+                                    value="{{ ao.date_debut_prevue_prod|date:'Y-m-d\TH:i'|default_if_none:'' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Date fin prévue prod</label>
+                            <input type="datetime-local" name="date_fin_prevue_prod" class="form-control"
+                                    value="{{ ao.date_fin_prevue_prod|date:'Y-m-d\TH:i'|default_if_none:'' }}">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Date livraison prévue</label>
+                            <input type="text" class="form-control" value="{{ ao.date_livraison_prevue|date:'d/m/Y'|default:'—' }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Agence</label>
+                            <input type="text" class="form-control" value="{{ ao.agence.name|default:'Non définie' }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Responsable CA</label>
+                            <input type="text" class="form-control" value="{{ ao.resp_ca.get_full_name }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Agence Production</label>
+                            <input type="text" class="form-control" value="{{ ao.agence_prod_tf.name|default:'Non définie' }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Responsable Production</label>
+                            <input type="text" class="form-control" value="{{ ao.resp_prod_tf.get_full_name|default:'Non défini' }}" disabled>
+                            <input type="hidden" name="resp_prod_trait" value="{{ ao.resp_prod_tf.id }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-success">Enregistrer planification</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,34 @@
+<div class="modal fade" id="modalFinProd{{ ao.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <input type="hidden" name="transition_action" value="fin_prod">
+                <div class="modal-header bg-warning text-dark">
+                    <h5>Terminer le prod – #{{ ao.num_affaire }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label>Date début réelle prod</label>
+                            <input type="datetime-local" name="date_debut_reelle_prod" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label>Date fin réelle prod</label>
+                            <input type="datetime-local" name="date_fin_reelle_prod" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label>Commentaire prod</label>
+                        <textarea name="commentaire_prod" class="form-control" rows="4"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning">Terminer → Prod en cours Mada</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

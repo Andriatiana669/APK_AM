@@ -1,0 +1,49 @@
+<!-- Modal Fin Traitement France -->
+<div class="modal fade" id="modalFinTrait{{ ao.id }}" tabindex="-1" aria-labelledby="modalFinTraitLabel{{ ao.id }}">
+    <div class="modal-dialog" style="max-width: 600px;">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <!-- Ancien modèle -->
+                <!-- <input type="hidden" name="action" value="fin_traitement_france"> -->
+
+                <!-- Nouveau modèle-->
+                <input type="hidden" name="transition_action" value="fin_traitement_france">
+
+                <div class="modal-header">
+                    <h5 class="modal-title text-warning" id="modalFinTraitLabel{{ ao.id }}">
+                        <i class="fas fa-stop"></i> Terminer Traitement France – #{{ ao.num_affaire }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Date début réelle Traitement <span class="text-danger">*</span></label>
+                            <input type="datetime-local" name="date_debut_reelle_trait" class="form-control"
+                                   value="{{ ao.date_debut_reelle_trait|date:'Y-m-d\TH:i' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Date fin réelle Traitement <span class="text-danger">*</span></label>
+                            <input type="datetime-local" name="date_fin_reelle_trait" class="form-control"
+                                   value="{{ ao.date_fin_reelle_trait|date:'Y-m-d\TH:i' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Commentaire Traitement France</label>
+                        <textarea name="commentaire_trait" class="form-control" rows="4">{{ ao.commentaire_trait }}</textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-forward"></i> Terminer → Envoi à Mada
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

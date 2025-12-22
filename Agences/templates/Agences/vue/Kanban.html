@@ -1,0 +1,1000 @@
+{% extends 'Agences/poste/dashboard.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-columns me-2"></i>VUE KANBAN - Appels d'Offre</h2>
+            <small class="text-muted">Gestion des transitions par boutons</small>
+        </div>
+    </div>
+
+    {% include 'Agences/filtre/filtre_2.html' %}
+
+    <div class="kanban-board">
+        {% for value, label in poste_tasks %}
+        <div class="kanban-column">
+            <div class="column-header d-flex justify-content-between align-items-center">
+                <span>{{ label }}</span>
+                <span class="badge bg-secondary rounded-pill">
+                    {% with appel_offres|filter_etat:value as filtered_ao %}
+                        {{ filtered_ao|length }}
+                    {% endwith %}
+                </span>
+            </div>
+
+            <div class="scroll-container">
+                {% for ao in appel_offres %}
+                    {% if ao.etat_ao == value or ao.etat_ao == 'Gagné' and value == 'AO Gagné' and user_poste == 'CA' %}
+                        <!-- Style de la carte -->
+                        {% if ao.etat_ao == 'Perdu' %}
+                            <div class="kanban-card card-perdu" data-id="{{ ao.id }}">
+                        {% else %}
+                            {% if ao.agence %}
+                                <div class="kanban-card {% if ao.etat_detail == 'bloque' or ao.etat_detail == 'non_recu' %}bg-danger bg-opacity-10 border-danger{% endif %}"
+                                     data-id="{{ ao.id }}"
+                                     style="--agence-color: {{ ao.agence.color|default:'#007bff' }}; border-color: var(--agence-color) !important;">
+                            {% else %}
+                                <div class="kanban-card {% if ao.etat_detail == 'bloque' or ao.etat_detail == 'non_recu' %}bg-danger bg-opacity-10 border-danger{% endif %}"
+                                     data-id="{{ ao.id }}">
+                            {% endif %}
+
+                            {% if ao.etat_ao == 'Gagné' and user_poste == 'CA' %}
+                                <span class="badge bg-info position-absolute top-0 end-0">Gagné → AO Gagné</span>
+                            {% endif %}
+                        {% endif %}
+
+                        <!-- Infos principales -->
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <strong class="text-primary">#{{ ao.num_affaire }}</strong>
+                            {% if ao.intervention_mada == 'Oui' %}
+                                <span class="badge bg-success badge-mada">MADA</span>
+                            {% else %}
+                                <span class="badge bg-light text-dark border badge-mada">France</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="text-small mb-2">
+                            <i class="fas fa-calendar-alt me-1 text-muted"></i>
+                            Du <strong>{{ ao.date_debut_ao|date:"d/m/Y" }}</strong>
+                            au <strong>{{ ao.date_fin_ao|date:"d/m/Y" }}</strong>
+                        </div>
+
+                        {% if ao.agence %}
+                            <div class="text-small mb-2">
+                                <i class="fas fa-building me-1 text-muted"></i>
+                                <span class="color-dot" style="background-color: {{ ao.agence.color }};"></span>
+                                {{ ao.agence.name }}
+                            </div>
+                        {% endif %}
+
+                        <div class="text-small mb-2">
+                            {% if ao.resp_com %}
+                                <div><i class="fas fa-user-tie me-1 text-muted"></i>Com : <strong>{{ ao.resp_com.get_full_name|default:ao.resp_com.username }}</strong></div>
+                            {% endif %}
+                            {% if ao.resp_ca %}
+                                <div><i class="fas fa-user-cog me-1 text-muted"></i>CA : <strong>{{ ao.resp_ca.get_full_name|default:ao.resp_ca.username }}</strong></div>
+                            {% endif %}
+
+                            <!-- Responsable Production -->
+                            {% if ao.resp_prod_envoie and ao.etat_ao in 'Envoi des données à Mada Réception des données en France' %}
+                                <div><i class="fas fa-industry me-1 text-muted"></i>Prod : <strong>{{ ao.resp_prod_envoie.get_full_name|default:ao.resp_prod_envoie.username }}</strong></div>
+                            {% elif ao.resp_prod_trait and ao.etat_ao == 'Traitement France' %}
+                                <div><i class="fas fa-industry me-1 text-muted"></i>Prod : <strong>{{ ao.resp_prod_trait.get_full_name|default:ao.resp_prod_trait.username }}</strong></div>
+                            {% elif ao.resp_prod_tf %}
+                                <div><i class="fas fa-industry me-1 text-muted"></i>Prod : <strong>{{ ao.resp_prod_tf.get_full_name|default:ao.resp_prod_tf.username }}</strong></div>
+                            {% endif %}
+
+                            {% if ao.date_livraison_prevue %}
+                                <div><i class="fas fa-truck me-1 text-muted"></i>Livraison prévue : <strong>{{ ao.date_livraison_prevue|date:"d/m/Y" }}</strong></div>
+                            {% endif %}
+                        </div>
+
+                        {% if ao.description %}
+                            <hr class="my-2">
+                            <small class="text-muted">{{ ao.description|truncatewords:20 }}</small>
+                        {% endif %}
+
+                        <!-- Boutons Détails + Exporter -->
+                        <hr class="my-2">
+                        <div class="d-flex gap-1 mb-2">
+                            <button class="btn btn-sm btn-outline-info flex-fill" data-bs-toggle="modal" data-bs-target="#modalDetails{{ ao.id }}">
+                                <i class="fas fa-eye"></i> Détails
+                            </button>
+                            <a href="{% url 'export_ao_excel' ao.id %}" class="btn btn-sm btn-outline-success flex-fill">
+                                <i class="fas fa-file-excel"></i> Exporter
+                            </a>
+                        </div>
+
+                        <!-- Gros bouton BLOQUÉ -->
+                        {% if ao.etat_detail == 'bloque' %}
+                            <button class="btn btn-danger btn-lg w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalBloque{{ ao.id }}">
+                                <i class="fas fa-lock fa-2x"></i><br>
+                                <strong>BLOQUÉ</strong>
+                            </button>
+                        {% endif %}
+
+                        <!-- Boutons d'action selon l'état -->
+                        {% if user_poste == 'CA' %}
+
+                            <!-- 1. AO Gagné -->
+                            {% if value == 'AO Gagné' or ao.etat_ao == 'Gagné' and value == 'AO Gagné' %}
+                                <button class="btn btn-sm btn-primary w-100 mb-2 ajax-transition"
+                                        data-action="passer_terrain_france"
+                                        data-ao-id="{{ ao.id }}">
+                                    <i class="fas fa-map-marked-alt"></i> Passer Terrain France
+                                </button>
+
+                            <!-- 2. Terrain France -->
+                            {% elif ao.etat_ao == 'Terrain France' %}
+                                {% if ao.date_debut_prevue_tf or ao.resp_prod_tf %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2" disabled>Commencer Terrain France (déjà fait)</button>
+                                    <button class="btn btn-sm btn-warning w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalFinTF{{ ao.id }}">Fin Terrain France</button>
+                                {% else %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalCommencerTF{{ ao.id }}">Commencer Terrain France</button>
+                                    <button class="btn btn-sm btn-secondary w-100 mb-2" disabled>Fin Terrain France (attendre démarrage)</button>
+                                {% endif %}
+                            
+                            <!-- 3. Traitement France -->
+                            {% elif ao.etat_ao == 'Traitement France' %}
+                                {% if ao.date_debut_prevue_trait or ao.resp_prod_trait %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2" disabled>Commencer Traitement France (déjà fait)</button>
+                                    <button class="btn btn-sm btn-warning w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalFinTrait{{ ao.id }}">Fin Traitement France</button>
+                                {% else %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalCommencerTrait{{ ao.id }}">Commencer Traitement France</button>
+                                    <button class="btn btn-sm btn-secondary w-100 mb-2" disabled>Fin Traitement France (attendre démarrage)</button>
+                                {% endif %}
+
+                            
+                            <!-- 4.a. Envoi des données à Mada - Cas spécial "non_recu" (reprise bloquée) -->
+                            {% elif ao.etat_ao == 'Envoi des données à Mada' and ao.etat_detail == 'non_recu' %}
+                                <div class="alert alert-danger small p-2 mb-2">
+                                    <strong>AO - REPRISE BLOQUÉE</strong><br>
+                                    <small>En attente de ré-envoi après impossibilité de production</small>
+                                </div>
+                                <button class="btn btn-sm btn-info w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalOkCompris{{ ao.id }}" id="btnOkCompris{{ ao.id }}">
+                                    <i class="fas fa-info-circle"></i> Ok, compris
+                                </button>
+                                <button class="btn btn-sm btn-primary w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalEnvoyerMada{{ ao.id }}"
+                                        id="btnReenvoyer{{ ao.id }}" disabled>
+                                    <i class="fas fa-paper-plane"></i> Ré-envoyer à Mada
+                                </button>
+
+                            <!-- 4.b. Envoi des données à Mada - Cas normal (premier envoi) -->
+                            {% elif ao.etat_ao == 'Envoi des données à Mada' %}
+                                <button class="btn btn-sm btn-primary w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalEnvoyerMada{{ ao.id }}">
+                                    <i class="fas fa-paper-plane"></i> Envoyer les données à Mada
+                                </button>
+
+
+                            <!-- 5. Réception des données en France -->
+                            {% elif ao.etat_ao == 'Réception des données en France' %}
+                                {% if ao.etat_detail != 'bloque' %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2 ajax-transition"
+                                            data-action="bien_recu"
+                                            data-ao-id="{{ ao.id }}">
+                                        <i class="fas fa-check"></i> Bien reçu
+                                    </button>
+                                    <button class="btn btn-sm btn-danger w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalNonRecu{{ ao.id }}">
+                                        <i class="fas fa-times"></i> Non reçu
+                                    </button>
+                                {% endif %}
+
+                            <!-- 6. Envoi des données à Mada - Cas "non_recu" (ré-envoi) -->
+                            {% elif ao.etat_ao == 'Envoi des données à Mada' and ao.etat_detail == 'non_recu' %}
+                                <div class="alert alert-warning small p-2 mb-2">
+                                    <strong>AO - NON REÇU</strong><br>
+                                    <small>En attente de ré-envoi</small>
+                                </div>
+                                <button class="btn btn-sm btn-info w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalOkCompris{{ ao.id }}" id="btnOkCompris{{ ao.id }}">
+                                    <i class="fas fa-info-circle"></i> Ok, compris
+                                </button>
+                                <button class="btn btn-sm btn-primary w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalEnvoyerMada{{ ao.id }}"
+                                        id="btnReenvoyer{{ ao.id }}" disabled>
+                                    <i class="fas fa-paper-plane"></i> Ré-envoyer à Mada
+                                </button>
+
+
+                            <!-- 7. Constat -->
+                            {% elif ao.etat_ao == 'Constat' %}
+                                <button class="btn btn-sm btn-success w-100 mb-2 ajax-transition"
+                                        data-action="pas_de_reprise"
+                                        data-ao-id="{{ ao.id }}">
+                                    <i class="fas fa-check-double"></i> Pas de reprise
+                                </button>
+                                <button class="btn btn-sm btn-warning w-100 mb-2 ajax-transition"
+                                        data-action="faire_reprise"
+                                        data-ao-id="{{ ao.id }}">
+                                    <i class="fas fa-sync-alt"></i> Faire une reprise
+                                </button>
+
+                            <!-- 8. Envoi de reprise en France -->
+                            {% elif ao.etat_ao == 'Envoi de reprise en France' %}
+                                <button class="btn btn-sm btn-success w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalPeutCommencer{{ ao.id }}">
+                                    <i class="fas fa-play"></i> Peux commencer la production
+                                </button>
+                                <button class="btn btn-sm btn-danger w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalPeutPasCommencer{{ ao.id }}">
+                                    <i class="fas fa-stop"></i> Peux pas commencer la production
+                                </button>
+
+                            <!-- 9. AO Complément -->
+                            {% elif ao.etat_ao == 'AO Complément' %}
+                                {% if ao.date_debut_prevue_complement %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2" disabled>
+                                        Commencer le complément (déjà planifié)
+                                    </button>
+                                    <button class="btn btn-sm btn-warning w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalFinComplement{{ ao.id }}">
+                                        <i class="fas fa-stop"></i> Fin le complément
+                                    </button>
+                                {% else %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalCommencerComplement{{ ao.id }}">
+                                        <i class="fas fa-play"></i> Commencer le complément
+                                    </button>
+                                    <button class="btn btn-sm btn-secondary w-100 mb-2" disabled>
+                                        Fin le complément (attendre planification)
+                                    </button>
+                                {% endif %}
+
+                            <!-- 10. Prod en cours Mada -->
+                            {% elif ao.etat_ao == 'Prod en cours Mada' %}
+                                {% if ao.date_debut_prevue_prod %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2" disabled>
+                                        Commencer Prod (déjà planifié)
+                                    </button>
+                                    <button class="btn btn-sm btn-warning w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalFinProd{{ ao.id }}">
+                                        <i class="fas fa-stop"></i> Fin Prod
+                                    </button>
+                                {% else %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalCommencerProd{{ ao.id }}">
+                                        <i class="fas fa-play"></i> Commencer Prod
+                                    </button>
+                                    <button class="btn btn-sm btn-secondary w-100 mb-2" disabled>
+                                        Fin Prod (attendre planification)
+                                    </button>
+                                {% endif %}
+
+
+                            <!-- 11. Gestion complète : Production terminée → Livraison Validée / Non Validée -->
+                            {% elif ao.etat_ao == 'Production terminée' or ao.etat_ao == 'Livraison Validée' or ao.etat_ao == 'Livraison Non Validée' %}
+
+                                <!-- 11.a. Bouton "Fusionner AO Complement" (seulement si c'est un complément et encore en Production terminée) -->
+                                {% if ao.etat_ao == 'Production terminée' and " - Complement" in ao.num_affaire %}
+                                    <button class="btn btn-sm btn-info w-100 mb-2 ajax-transition"
+                                            data-action="fusionner_complement"
+                                            data-ao-id="{{ ao.id }}">
+                                        Fusionner AO Complement
+                                    </button>
+                                {% endif %}
+
+                                <!-- 11.b. Bouton "Enregistrer livraison réelle" (uniquement en Production terminée) -->
+                                {% if ao.etat_ao == 'Production terminée' %}
+                                    <button class="btn btn-sm btn-primary w-100 mb-2"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalLivraisonReelle{{ ao.id }}">
+                                        Enregistrer livraison réelle
+                                    </button>
+                                {% endif %}
+
+                                <!-- 11.c. Affichage de l'état actuel de livraison -->
+                                <div class="text-center my-3 p-2 rounded border">
+                                    <strong>État de livraison :</strong><br>
+                                    <span class="badge fs-6 
+                                        {% if ao.etat_livraison == 'validee' %}bg-success
+                                        {% elif ao.etat_livraison == 'non_validee' %}bg-danger
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ ao.get_etat_livraison_display|default:"En attente" }}
+                                    </span>
+                                    {% if ao.date_validation_livraison %}
+                                        <br>
+                                        <small class="text-muted">
+                                            le {{ ao.date_validation_livraison|date:"d/m/Y à H:i" }}
+                                            {% if ao.validated_by %}
+                                                par {{ ao.validated_by.get_full_name|default:ao.validated_by.username }}
+                                            {% endif %}
+                                        </small>
+                                    {% endif %}
+                                </div>
+
+                                <!-- 11.d. Boutons de validation : seulement si on est en "Livraison Validée" et état encore "En attente" -->
+                                {% if ao.etat_ao == 'Livraison Validée' and ao.etat_livraison == 'attente' %}
+                                    <button class="btn btn-success w-100 mb-2 ajax-transition"
+                                            data-action="valider_livraison"
+                                            data-ao-id="{{ ao.id }}">
+                                        Validé
+                                    </button>
+                                    <button class="btn btn-danger w-100 mb-2 ajax-transition"
+                                            data-action="non_valider_livraison"
+                                            data-ao-id="{{ ao.id }}">
+                                        Non Validé
+                                    </button>
+                                {% endif %}
+
+                                <!-- 11.e. Icône de succès si validée -->
+                                {% if ao.etat_livraison == 'validee' %}
+                                    <div class="text-center my-4">
+                                        <!-- <i class="fas fa-trophy fa-4x text-warning mb-3"></i> -->
+                                        <div class="fs-5 text-success fw-bold">LIVRAISON VALIDÉE !</div>
+                                    </div>
+                                {% endif %}
+
+                                <!-- 11.f. Icône de refus si non validée -->
+                                {% if ao.etat_livraison == 'non_validee' %}
+                                    <div class="text-center my-4">
+                                        <!-- <i class="fas fa-times-circle fa-4x text-danger mb-3"></i> -->
+                                        <div class="fs-5 text-danger fw-bold">LIVRAISON REFUSÉE</div>
+                                        
+                                        <button class="btn btn-warning w-100 mt-3 ajax-transition"
+                                                data-action="ok_compris_reprise"
+                                                data-ao-id="{{ ao.id }}">
+                                            Ok, compris
+                                        </button>
+                                    </div>
+                                {% endif %}
+                                
+                            <!-- 12. Reprise Mada -->
+                            {% elif ao.etat_ao == 'Reprise en cours Mada' %}
+                                {% if ao.date_debut_prevue_reprise %}
+                                    <button class="btn btn-sm btn-success w-100 mb-2" disabled>
+                                        <i class="fas fa-sync-alt me-1"></i> Reprise démarrée
+                                    </button>
+                                    <button class="btn btn-sm btn-warning w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalFinReprise{{ ao.id }}">
+                                        <i class="fas fa-stop me-1"></i> Fin reprise
+                                    </button>
+                                {% else %}
+                                    <button class="btn btn-sm btn-warning w-100 mb-2" data-bs-toggle="modal" data-bs-target="#modalCommencerReprise{{ ao.id }}">
+                                        <i class="fas fa-play me-1"></i> Commencer reprise
+                                    </button>
+                                    <button class="btn btn-sm btn-secondary w-100 mb-2" disabled>
+                                        <i class="fas fa-stop me-1"></i> Fin reprise
+                                    </button>
+                                {% endif %}
+                                
+
+                            {% endif %}
+                        {% endif %}
+
+                        <!-- Bouton Commercial -->
+                        {% if user_poste == 'COMM' and ao.etat_ao == 'En cours' %}
+                            <button class="btn btn-sm btn-success w-100 ajax-transition"
+                                    data-action="marquer_gagne"
+                                    data-ao-id="{{ ao.id }}">
+                                <i class="fas fa-trophy"></i> Marquer comme Gagné
+                            </button>
+                        {% endif %}
+
+                        </div> <!-- Fin kanban-card -->
+
+                        <!-- ==================== MODALS ==================== -->
+                        {% include "Agences/kanban/modals/commencer_tf.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/fin_tf.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/commencer_trait.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/fin_trait.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/envoyer_mada.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_non_recu.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_ok_compris.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_peut_commencer.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_peut_pas_commencer.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_commencer_complement.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_fin_complement.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_commencer_prod.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_fin_prod.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_livraison_reelle.html" with ao=ao now=now %}
+                        {% include "Agences/kanban/modals/modal_commencer_reprise.html" with ao=ao %}
+                        {% include "Agences/kanban/modals/modal_fin_reprise.html" with ao=ao %}
+
+                        <!-- Modal BLOQUÉ -->
+                        {% if ao.etat_detail == 'bloque' %}
+                            <div class="modal fade" id="modalBloque{{ ao.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content border-danger">
+                                        <div class="modal-header bg-danger text-white">
+                                            <h5 class="modal-title"><i class="fas fa-lock"></i> AO BLOQUÉ</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Cet appel d'offre est bloqué suite à une non-réception des données ou la personne ne peux pas faire la production.</p>
+                                            <div class="alert alert-light border">
+                                                <strong>Motif :</strong><br>
+                                                {{ ao.commentaire_reception|default:"Aucun motif précisé" }}
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <!-- Modal Détails complets (mis à jour avec nouvelles infos) -->
+                        <!-- Modal Détails complets (mis à jour avec toutes les nouvelles infos) -->
+                        <div class="modal fade" id="modalDetails{{ ao.id }}" tabindex="-1" aria-labelledby="modalDetailsLabel{{ ao.id }}" aria-hidden="true">
+                            <div class="modal-dialog modal-xl">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title" id="modalDetailsLabel{{ ao.id }}">
+                                            <i class="fas fa-eye me-2"></i>Détails complets – #{{ ao.num_affaire }}
+                                            {% if ao.etat_ao == 'AO Complément' %}
+                                                <span class="badge bg-warning text-dark ms-2">COMPLÉMENT</span>
+                                            {% endif %}
+                                            {% if ao.is_merged %}
+                                                <span class="badge bg-info ms-2"><i class="fas fa-merge me-1"></i>FUSIONNÉ</span>
+                                            {% endif %}
+                                            {% if ao.etat_ao == 'Livraison Validée' %}
+                                                <span class="badge bg-success ms-2"><i class="fas fa-check-circle me-1"></i>LIVRÉ</span>
+                                            {% endif %}
+                                            {% if ao.etat_ao == 'Livraison Non Validée' %}
+                                                <span class="badge bg-danger ms-2"><i class="fas fa-times-circle me-1"></i>NON LIVRÉ</span>
+                                            {% endif %}
+                                        </h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+
+                                    <div class="modal-body">
+
+                                        <!-- 1. Historique des transitions + Statut de fusion -->
+                                        <h6 class="border-bottom pb-2 mb-3 text-secondary">Historique & Fusion</h6>
+                                        <div class="row mb-4">
+                                            <div class="col-md-6"><strong>Transition Gagné :</strong> {{ ao.date_transition_gagne|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Transition Terrain France :</strong> {{ ao.date_transition_tf|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Création :</strong> {{ ao.created_at|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Dernière modification :</strong> {{ ao.updated_at|date:"d/m/Y H:i"|default:'—' }}</div>
+
+                                            <div class="col-12 mt-3">
+                                                <hr class="my-2">
+                                                <h6 class="text-info mb-2">Statut de Fusion</h6>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <strong>Fusionné :</strong>
+                                                        {% if ao.is_merged or ao.date_debut_reelle_complement or ao.date_debut_reelle_prod_complement %}
+                                                            <span class="badge bg-success">OUI</span>
+                                                        {% else %}
+                                                            <span class="badge bg-secondary">NON</span>
+                                                        {% endif %}
+                                                    </div>
+                                                    <div class="col-md-6"><strong>Date de fusion :</strong> {{ ao.merged_at|date:"d/m/Y H:i"|default:'—' }}</div>
+                                                    {% if ao.merged_by %}
+                                                        <div class="col-md-6"><strong>Fusionné par :</strong> {{ ao.merged_by.get_full_name|default:ao.merged_by.username }}</div>
+                                                    {% endif %}
+                                                </div>
+
+                                                {% if ao.date_debut_reelle_complement or ao.date_debut_reelle_prod_complement %}
+                                                    <div class="alert alert-info small mt-3">
+                                                        <i class="fas fa-info-circle me-2"></i>
+                                                        Cet AO a intégré des données provenant d’un complément fusionné.
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        <!-- 2. Informations générales -->
+                                        <h6 class="border-bottom pb-2 mb-3 text-primary">Informations générales</h6>
+                                        <div class="row mb-4">
+                                            <div class="col-md-6"><strong>Nom de l'affaire :</strong> {{ ao.nom_affaire|default:ao.num_affaire }}</div>
+                                            <div class="col-md-6"><strong>État actuel :</strong> {{ ao.get_etat_ao_display }}</div>
+                                            <div class="col-md-6"><strong>Détail état :</strong>
+                                                {% if ao.etat_detail %}
+                                                    <span class="badge bg-danger">{{ ao.get_etat_detail_display }}</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">Normal</span>
+                                                {% endif %}
+                                            </div>
+                                            <div class="col-md-6"><strong>Agence :</strong> {{ ao.agence.name|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Responsable CA :</strong> {{ ao.resp_ca.get_full_name|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Responsable Commercial :</strong> {{ ao.resp_com.get_full_name|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date début AO :</strong> {{ ao.date_debut_ao|date:"d/m/Y"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date fin AO :</strong> {{ ao.date_fin_ao|date:"d/m/Y"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Intervention Mada :</strong>
+                                                <span class="badge {% if ao.intervention_mada == 'Oui' %}bg-success{% else %}bg-secondary{% endif %}">{{ ao.intervention_mada }}</span>
+                                            </div>
+                                            {% if ao.montant %}
+                                                <div class="col-md-6"><strong>Montant :</strong> {{ ao.montant }} €</div>
+                                            {% endif %}
+                                            {% if ao.description %}
+                                                <div class="col-12 mt-2"><strong>Description :</strong><br>{{ ao.description|linebreaksbr }}</div>
+                                            {% endif %}
+                                        </div>
+
+                                        <!-- 3. Terrain France -->
+                                        {% if ao.agence_prod_tf or ao.resp_prod_tf or ao.date_debut_prevue_tf %}
+                                        <h6 class="border-bottom pb-2 mb-3 text-primary">Terrain France</h6>
+                                        <div class="row mb-4">
+                                            <div class="col-md-6"><strong>Agence Production :</strong> {{ ao.agence_prod_tf.name|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Responsable Prod :</strong> {{ ao.resp_prod_tf.get_full_name|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date début prévue :</strong> {{ ao.date_debut_prevue_tf|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date fin prévue :</strong> {{ ao.date_fin_prevue_tf|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date début réelle :</strong> {{ ao.date_debut_reelle_tf|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date fin réelle :</strong> {{ ao.date_fin_reelle_tf|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-12"><strong>Infos supplémentaires :</strong><br>{{ ao.infosup_tf|default:'—'|linebreaksbr }}</div>
+                                            <div class="col-12"><strong>Commentaire :</strong><br>{{ ao.commentaire_tf|default:'—'|linebreaksbr }}</div>
+                                        </div>
+                                        {% endif %}
+
+                                        <!-- 4. Traitement France -->
+                                        {% if ao.resp_prod_trait or ao.date_debut_prevue_trait %}
+                                        <h6 class="border-bottom pb-2 mb-3 text-primary">Traitement France</h6>
+                                        <div class="row mb-4">
+                                            <div class="col-md-6"><strong>Responsable Prod :</strong> {{ ao.resp_prod_trait.get_full_name|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date début prévue :</strong> {{ ao.date_debut_prevue_trait|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date fin prévue :</strong> {{ ao.date_fin_prevue_trait|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date début réelle :</strong> {{ ao.date_debut_reelle_trait|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date fin réelle :</strong> {{ ao.date_fin_reelle_trait|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-12"><strong>Infos supplémentaires :</strong><br>{{ ao.infosup_trait|default:'—'|linebreaksbr }}</div>
+                                            <div class="col-12"><strong>Commentaire :</strong><br>{{ ao.commentaire_trait|default:'—'|linebreaksbr }}</div>
+                                        </div>
+                                        {% endif %}
+
+                                        <!-- 5. Envoi à Mada -->
+                                        {% if ao.date_envoie or ao.resp_prod_envoie %}
+                                        <h6 class="border-bottom pb-2 mb-3 text-primary">Envoi à Mada</h6>
+                                        <div class="row mb-4">
+                                            <div class="col-md-6"><strong>Responsable Prod :</strong> {{ ao.resp_prod_envoie.get_full_name|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date d’envoi :</strong> {{ ao.date_envoie|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date livraison prévue :</strong> {{ ao.date_livraison_prevue|date:"d/m/Y"|default:'—' }}</div>
+                                            <div class="col-12"><strong>Infos supplémentaires :</strong><br>{{ ao.infosup_envoie|default:'—'|linebreaksbr }}</div>
+                                            <div class="col-12"><strong>Commentaire :</strong><br>{{ ao.commentaire_envoie|default:'—'|linebreaksbr }}</div>
+                                        </div>
+                                        {% endif %}
+
+                                        <!-- 6. Phase de Complément (reprise) -->
+                                        {% if ao.date_debut_reelle_complement or ao.date_fin_reelle_complement or ao.commentaire_complement %}
+                                        <div class="border-warning border-start border-4 ps-3 mb-4" style="background-color: #fff3cd;">
+                                            <h6 class="border-bottom pb-2 mb-3 text-warning">Phase de Complément (Reprise)</h6>
+                                            <small>Travail complémentaire réalisé avant la production principale.</small>
+                                            <div class="row mb-4">
+                                                <div class="col-md-6"><strong>Date début prévue :</strong> {{ ao.date_debut_prevue_complement|date:"d/m/Y H:i"|default:'—' }}</div>
+                                                <div class="col-md-6"><strong>Date fin prévue :</strong> {{ ao.date_fin_prevue_complement|date:"d/m/Y H:i"|default:'—' }}</div>
+                                                <div class="col-md-6"><strong>Date début réelle :</strong> {{ ao.date_debut_reelle_complement|date:"d/m/Y H:i"|default:'—' }}</div>
+                                                <div class="col-md-6"><strong>Date fin réelle :</strong> {{ ao.date_fin_reelle_complement|date:"d/m/Y H:i"|default:'—' }}</div>
+                                                <div class="col-12"><strong>Commentaire :</strong><br>{{ ao.commentaire_complement|default:'—'|linebreaksbr }}</div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+
+                                        <!-- 7. Production du Complément -->
+                                        {% if ao.date_debut_prevue_prod_complement or ao.date_fin_prevue_prod_complement or ao.date_debut_reelle_prod_complement or ao.date_fin_reelle_prod_complement or ao.commentaire_prod_complement %}
+                                        <div class="border-warning border-start border-4 ps-3 mb-4" style="background-color: #fff3cd;">
+                                            <h6 class="border-bottom pb-2 mb-3 text-warning">Production du Complément</h6>
+                                            <small>Production réalisée sur l’AO complément après la phase de reprise.</small>
+                                            <div class="row mb-4">
+                                                <div class="col-md-6"><strong>Date début prévue :</strong> {{ ao.date_debut_prevue_prod_complement|date:"d/m/Y H:i"|default:'—' }}</div>
+                                                <div class="col-md-6"><strong>Date fin prévue :</strong> {{ ao.date_fin_prevue_prod_complement|date:"d/m/Y H:i"|default:'—' }}</div>
+                                                <div class="col-md-6"><strong>Date début réelle :</strong> {{ ao.date_debut_reelle_prod_complement|date:"d/m/Y H:i"|default:'—' }}</div>
+                                                <div class="col-md-6"><strong>Date fin réelle :</strong> {{ ao.date_fin_reelle_prod_complement|date:"d/m/Y H:i"|default:'—' }}</div>
+                                                <div class="col-12"><strong>Commentaire :</strong><br>{{ ao.commentaire_prod_complement|default:'—'|linebreaksbr }}</div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+
+                                        <!-- 8. Production Mada Principale -->
+                                        {% if ao.date_debut_prevue_prod or ao.date_debut_reelle_prod or ao.etat_ao in 'Prod en cours Mada,Production terminée' %}
+                                        <h6 class="border-bottom pb-2 mb-3 text-info">Production Mada Principale</h6>
+                                        <div class="row mb-4">
+                                            <div class="col-md-6"><strong>Date début prévue :</strong> {{ ao.date_debut_prevue_prod|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date fin prévue :</strong> {{ ao.date_fin_prevue_prod|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date début réelle :</strong> {{ ao.date_debut_reelle_prod|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-md-6"><strong>Date fin réelle :</strong> {{ ao.date_fin_reelle_prod|date:"d/m/Y H:i"|default:'—' }}</div>
+                                            <div class="col-12"><strong>Commentaire :</strong><br>{{ ao.commentaire_prod|default:'—'|linebreaksbr }}</div>
+                                        </div>
+                                        {% endif %}
+
+                                        <!-- 9. Livraison -->
+                                        <h6 class="border-bottom pb-2 mb-3 text-success">Livraison</h6>
+                                        <div class="row mb-4">
+                                            <div class="col-md-6">
+                                                <strong>Date livraison prévue :</strong> 
+                                                {{ ao.date_livraison_prevue|date:"d/m/Y"|default:'—' }}
+                                            </div>
+                                            <div class="col-md-6">
+                                                <strong>Date livraison réelle :</strong>
+                                                {% if ao.date_livraison_reelle %}
+                                                    {{ ao.date_livraison_reelle|date:"d/m/Y à H:i" }}
+                                                {% else %}
+                                                    <span class="text-muted">—</span>
+                                                {% endif %}
+                                            </div>
+
+                                            <div class="col-12 mt-3">
+                                                <strong>État de livraison :</strong><br>
+                                                <span class="badge fs-5 
+                                                    {% if ao.etat_livraison == 'validee' %}bg-success
+                                                    {% elif ao.etat_livraison == 'non_validee' %}bg-danger
+                                                    {% else %}bg-secondary{% endif %}">
+                                                    {{ ao.get_etat_livraison_display|default:"En attente" }}
+                                                </span>
+                                            </div>
+
+                                            {% if ao.date_validation_livraison %}
+                                                <div class="col-md-6 mt-2">
+                                                    <strong>Date de validation :</strong> 
+                                                    {{ ao.date_validation_livraison|date:"d/m/Y à H:i" }}
+                                                </div>
+                                                <div class="col-md-6 mt-2">
+                                                    <strong>Validé par :</strong> 
+                                                    {{ ao.validated_by.get_full_name|default:ao.validated_by.username|default:'—' }}
+                                                </div>
+                                            {% endif %}
+
+                                            {% if ao.etat_livraison == 'validee' %}
+                                                <div class="col-12 mt-3 text-center">
+                                                    <i class="fas fa-trophy fa-3x text-warning mb-2"></i>
+                                                    <div class="fs-5 text-success fw-bold">LIVRAISON VALIDÉE !</div>
+                                                </div>
+                                            {% endif %}
+
+                                            {% if ao.etat_livraison == 'non_validee' %}
+                                                <div class="col-12 mt-3 text-center">
+                                                    <i class="fas fa-times-circle fa-3x text-danger mb-2"></i>
+                                                    <div class="fs-5 text-danger fw-bold">LIVRAISON REFUSÉE</div>
+                                                </div>
+                                            {% endif %}
+                                        </div>
+
+                                        <!-- 10. Réception des données -->
+                                        {% if ao.commentaire_reception %}
+                                        <h6 class="border-bottom pb-2 mb-3 text-primary">Réception des données en France</h6>
+                                        <div class="row mb-4">
+                                            <div class="col-12"><strong>Commentaire réception :</strong><br>{{ ao.commentaire_reception|linebreaksbr }}</div>
+                                        </div>
+                                        {% endif %}
+
+                                        <!-- 11. Reprise -->
+                                        {% if ao.commentaire_reprise %}
+                                        <div class="border-warning border-start border-4 ps-3 mb-4" style="background-color: #fff3cd;">
+                                            <h6 class="border-bottom pb-2 mb-3 text-warning">Reprise</h6>
+                                            <div class="row mb-4">
+                                                <div class="col-12"><strong>Commentaire reprise :</strong><br>{{ ao.commentaire_reprise|linebreaksbr }}</div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+
+                                    </div>
+
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<style>
+    body { background-color: #f5f7fa; padding-top: 20px; }
+    .kanban-board {
+        display: flex;
+        overflow-x: auto;
+        padding: 20px 0;
+        gap: 20px;
+    }
+    .kanban-column {
+        min-width: 320px;
+        max-width: 320px;
+        background-color: #e9ecef;
+        border-radius: 12px;
+        padding: 15px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .column-header {
+        font-weight: bold;
+        font-size: 1.1rem;
+        margin-bottom: 15px;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #495057;
+        color: #495057;
+    }
+    
+    /* Style de base des cartes */
+    .kanban-card {
+        background: white;
+        border-radius: 10px;
+        padding: 14px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: all 0.2s;
+        cursor: pointer;
+        border: 3px solid transparent;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    /* Carte "Perdu" - Bordure rouge + image de fond ❌ */
+    .kanban-card.card-perdu {
+        border-color: #dc3545 !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23dc3545' opacity='0.1'%3E%3Cpath d='M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px bottom 10px;
+        background-size: 40px;
+    }
+    
+    /* Carte "Gagné" - Bordure couleur agence + image de fond 🏆 */
+    .kanban-card.card-gagné {
+        border-color: var(--agence-color, #007bff) !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2300cc00' opacity='0.1'%3E%3Cpath d='M5 4v4l3-3 3 3V4h5v4l3-3 3 3V4h2v16H3V4h2zm10 10l-4 4-4-4 1.4-1.4L9 14.2V10h2v4.2l1.6-1.6L15 14z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px bottom 10px;
+        background-size: 40px;
+    }
+    
+    /* Carte "En cours" - Bordure couleur agence */
+    .kanban-card.card-en-cours {
+        border-color: var(--agence-color, #007bff) !important;
+    }
+    
+    .kanban-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+    }
+    .badge-mada {
+        font-size: 0.75rem;
+        padding: 4px 8px;
+    }
+    .text-small { font-size: 0.85rem; }
+    .color-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 6px;
+    }
+    .scroll-container {
+        max-height: 70vh;
+        overflow-y: auto;
+        padding-right: 5px;
+    }
+    
+    /* Scrollbar personnalisée */
+    .scroll-container::-webkit-scrollbar {
+        width: 6px;
+    }
+    .scroll-container::-webkit-scrollbar-thumb {
+        background: #adb5bd;
+        border-radius: 10px;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    /* =============================================
+       1. Soumission AJAX des formulaires dans les modals
+       (Commencer TF, Fin TF, Commencer Traitement, etc.)
+       ============================================= */
+    document.querySelectorAll('form.ajax-form').forEach(form => {
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalBtnHTML = submitBtn.innerHTML;
+
+            // Désactiver le bouton + loader
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Enregistrement...';
+
+            const formData = new FormData(form);
+
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Erreur serveur');
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    showToast('Succès', data.message || 'Enregistré avec succès', 'success');
+
+                    // Fermer le modal Bootstrap
+                    const modalElement = form.closest('.modal');
+                    const modal = bootstrap.Modal.getInstance(modalElement);
+                    if (modal) modal.hide();
+
+                    // Recharger la page après un petit délai
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    showToast('Erreur', data.error || 'Échec de l\'enregistrement', 'danger');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHTML;
+                }
+            })
+            .catch(err => {
+                console.error('Erreur AJAX modal:', err);
+                showToast('Échec', 'Problème de connexion au serveur', 'danger');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHTML;
+            });
+        });
+    });
+
+
+    /* =============================================
+       2. Transitions AJAX simples (boutons directs)
+       ============================================= */
+    document.querySelectorAll('.ajax-transition').forEach(button => {
+        button.addEventListener('click', function (e) {
+            e.preventDefault();
+
+            const aoId = this.dataset.aoId;
+            const action = this.dataset.action;
+            const originalHTML = this.innerHTML;
+
+            if (!aoId || !action) {
+                showToast('Erreur', 'Bouton mal configuré', 'danger');
+                return;
+            }
+
+            this.disabled = true;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>En cours...';
+
+            fetch(`/transition_etat_ao/${aoId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: new URLSearchParams({ 'transition_action': action })
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Erreur serveur');
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    showToast('Succès', data.message || 'Transition effectuée', 'success');
+                    setTimeout(() => location.reload(), 1200);
+                } else {
+                    showToast('Erreur', data.error || 'Action non autorisée', 'danger');
+                    this.disabled = false;
+                    this.innerHTML = originalHTML;
+                }
+            })
+            .catch(err => {
+                console.error('Erreur AJAX bouton:', err);
+                showToast('Échec', 'Problème de connexion', 'danger');
+                this.disabled = false;
+                this.innerHTML = originalHTML;
+            });
+        });
+    });
+
+
+    /* =============================================
+       3. Chargement dynamique des Responsables Prod
+          (dans le modal Commencer Terrain France)
+       ============================================= */
+    document.querySelectorAll('select[id^="agence_prod_tf_"]').forEach(selectAgence => {
+        const aoId = selectAgence.id.split('_').pop();
+        const selectProd = document.getElementById('resp_prod_tf_' + aoId);
+
+        if (!selectProd) return;
+
+        const loadProds = (agenceId, preselectedId = null) => {
+            if (!agenceId) {
+                selectProd.innerHTML = '<option value="">-- Choisir un responsable Prod --</option>';
+                return;
+            }
+
+            selectProd.innerHTML = '<option value="">Chargement...</option>';
+
+            fetch(`/get_prod_by_agence/?agence_id=${agenceId}`)
+                .then(response => response.json())
+                .then(data => {
+                    selectProd.innerHTML = '<option value="">-- Choisir un responsable Prod --</option>';
+
+                    data.prods.forEach(prod => {
+                        const option = document.createElement('option');
+                        option.value = prod.id;
+                        option.textContent = prod.name;
+                        if (prod.id == preselectedId) option.selected = true;
+                        selectProd.appendChild(option);
+                    });
+                })
+                .catch(() => {
+                    selectProd.innerHTML = '<option value="">Erreur de chargement</option>';
+                });
+        };
+
+        // Au changement d'agence
+        selectAgence.addEventListener('change', function () {
+            loadProds(this.value);
+        });
+
+        // Chargement initial si une agence est déjà sélectionnée
+        if (selectAgence.value) {
+            const preselected = selectProd.dataset.currentProdId || null;
+            loadProds(selectAgence.value, preselected);
+        }
+    });
+
+
+    // NOUVEAU : Activer le bouton "Ré-envoyer" après "Ok, compris"
+    document.querySelectorAll('[id^="btnOkCompris"]').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const aoId = this.id.replace('btnOkCompris', '');
+            const reenvoyerBtn = document.getElementById('btnReenvoyer' + aoId);
+            if (reenvoyerBtn) {
+                reenvoyerBtn.disabled = false;
+                reenvoyerBtn.classList.remove('btn-secondary');
+                reenvoyerBtn.classList.add('btn-primary');
+            }
+        });
+    });
+
+
+    /* =============================================
+       4. Fonction Toast Bootstrap (messages utilisateur)
+       ============================================= */
+    function showToast(title, message, type = 'info') {
+        let container = document.getElementById('kanbanToastContainer');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'kanbanToastContainer';
+            container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+            container.style.zIndex = '1200';
+            document.body.appendChild(container);
+        }
+
+        const toastId = 'toast-' + Date.now();
+        const bgClass = {
+            success: 'bg-success',
+            danger: 'bg-danger',
+            warning: 'bg-warning',
+            info: 'bg-info'
+        }[type] || 'bg-info';
+
+        const toastHTML = `
+        <div id="${toastId}" class="toast text-white ${bgClass} border-0 shadow" role="alert" aria-live="assertive">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <strong>${title}</strong> : ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Fermer"></button>
+            </div>
+        </div>`;
+
+        container.insertAdjacentHTML('beforeend', toastHTML);
+
+        const toastElement = document.getElementById(toastId);
+        const toast = new bootstrap.Toast(toastElement, { delay: 4000 });
+        toast.show();
+
+        toastElement.addEventListener('hidden.bs.toast', () => toastElement.remove());
+    }
+
+    // ==================== NOUVEAU CODE POUR LE SCROLL ====================
+
+    const kanbanBoard = document.querySelector('.kanban-board');
+
+    if (kanbanBoard) {
+        // 1. Au chargement de la page : restaurer la position sauvegardée
+        const savedScroll = localStorage.getItem('kanbanScrollPosition');
+        if (savedScroll) {
+            kanbanBoard.scrollLeft = parseInt(savedScroll, 10);
+        }
+
+        // 2. À chaque scroll : sauvegarder la position actuelle
+        kanbanBoard.addEventListener('scroll', function () {
+            localStorage.setItem('kanbanScrollPosition', kanbanBoard.scrollLeft);
+        });
+
+        // 3. Optionnel : nettoyer au changement de page/filtre important
+        // (si tu as un bouton "Réinitialiser filtres", tu peux faire : localStorage.removeItem('kanbanScrollPosition'); )
+    }
+});
+</script>
+
+
+{% endblock %}

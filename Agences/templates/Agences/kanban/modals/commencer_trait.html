@@ -1,0 +1,83 @@
+<!-- Modal Commencer Traitement France -->
+<div class="modal fade" id="modalCommencerTrait{{ ao.id }}" tabindex="-1" aria-labelledby="modalCommencerTraitLabel{{ ao.id }}">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <!-- Ancien modèle -->
+                <!-- <input type="hidden" name="action" value="commencer_traitement_france"> -->
+
+                <!-- Nouveau modèle-->
+                <input type="hidden" name="transition_action" value="commencer_traitement_france">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalCommencerTraitLabel{{ ao.id }}">
+                        <i class="fas fa-play text-success"></i> Commencer Traitement France – #{{ ao.num_affaire }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Numéro d'affaire</label>
+                            <input type="text" class="form-control" value="{{ ao.num_affaire }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nom de l'affaire</label>
+                            <input type="text" class="form-control" value="{{ ao.nom_affaire|default:ao.num_affaire }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date début prévue Traitement</label>
+                            <input type="datetime-local" name="date_debut_prevue_trait" class="form-control"
+                                   value="{{ ao.date_debut_prevue_trait|date:'Y-m-d\TH:i' }}">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date fin prévue Traitement</label>
+                            <input type="datetime-local" name="date_fin_prevue_trait" class="form-control"
+                                   value="{{ ao.date_fin_prevue_trait|date:'Y-m-d\TH:i' }}">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Agence</label>
+                            <input type="text" class="form-control" value="{{ ao.agence.name|default:'Non définie' }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Responsable CA</label>
+                            <input type="text" class="form-control" value="{{ ao.resp_ca.get_full_name }}" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Agence Production (TF)</label>
+                            <input type="text" class="form-control" value="{{ ao.agence_prod_tf.name|default:'Non définie' }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Responsable Production Traitement</label>
+                            <input type="text" class="form-control" value="{{ ao.resp_prod_tf.get_full_name|default:'Non défini' }}" disabled>
+                            <input type="hidden" name="resp_prod_trait" value="{{ ao.resp_prod_tf.id }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Informations supplémentaires Traitement</label>
+                        <textarea name="infosup_trait" class="form-control" rows="3">{{ ao.infosup_trait }}</textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save"></i> Enregistrer Planification
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,25 @@
+<div class="modal fade" id="modalNonRecu{{ ao.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <input type="hidden" name="transition_action" value="non_recu">
+                <div class="modal-header bg-danger text-white">
+                    <h5>Données NON reçues</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Les données n'ont pas été bien reçues à Madagascar.</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Commentaire obligatoire <span class="text-danger">*</span></label>
+                        <textarea name="commentaire_reception" class="form-control" rows="5" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-danger">Confirmer "Non reçu"</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

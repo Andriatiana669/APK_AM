@@ -1,0 +1,38 @@
+<!-- templates/Agences/partials/action_buttons.html -->
+{% load static %}
+
+<!-- Boutons pour les commerciaux -->
+{% if user_poste == 'COMM' and ao.etat_ao == 'En cours' %}
+<button class="btn btn-sm btn-success" 
+        onclick="transitionAO({{ ao.id }}, 'Gagné')">
+    <i class="fas fa-trophy"></i> Marquer Gagné
+</button>
+<button class="btn btn-sm btn-danger" 
+        onclick="transitionAO({{ ao.id }}, 'Perdu')">
+    <i class="fas fa-times"></i> Marquer Perdu
+</button>
+{% endif %}
+
+<!-- Boutons pour les CA -->
+{% if user_poste == 'CA' %}
+    {% if ao.etat_ao == 'AO Gagné' or ao.etat_ao == 'Gagné' %}
+        <button class="btn btn-sm btn-primary" 
+                data-bs-toggle="modal" 
+                data-bs-target="#modalTerrainFrance{{ ao.id }}">
+            <i class="fas fa-map-marked-alt"></i> Passer Terrain France
+        </button>
+    {% elif ao.etat_ao == 'Terrain France' %}
+        {% if not ao.date_debut_reelle_tf %}
+            <button class="btn btn-sm btn-warning" 
+                    onclick="commencerTerrainFrance({{ ao.id }})">
+                <i class="fas fa-play"></i> Commencer Terrain France
+            </button>
+        {% else %}
+            <button class="btn btn-sm btn-info" 
+                    data-bs-toggle="modal" 
+                    data-bs-target="#modalFinTF{{ ao.id }}">
+                <i class="fas fa-flag-checkered"></i> Fin Terrain France
+            </button>
+        {% endif %}
+    {% endif %}
+{% endif %}

@@ -1,0 +1,267 @@
+{% load static %}
+
+<div class="card mb-4 shadow-sm">
+    <div class="card-header bg-light">
+        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filtres avancés</h5>
+    </div>
+
+    <div class="card-body">
+        <form id="filterForm2" method="GET" action="">
+
+            <!-- 🔘 DROPDOWNS HORIZONTAUX – Z-INDEX FIXÉ -->
+            <div class="row mb-3" style="position: relative; z-index: 1050;">
+
+                <!-- Agences -->
+                <div class="col-md-4 col-lg-2 mb-2">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex align-items-center justify-content-between filter-dropdown"
+                                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-building me-1"></i>Agences
+                            <small class="text-muted">({{ agencies|length }})</small>
+                        </button>
+                        <div class="dropdown-menu p-3" style="max-height: 300px; overflow-y: auto; min-width: 280px;">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input agencies-checkbox" type="checkbox" id="select_all_agencies2" onclick="toggleAll2('agencies')">
+                                <label class="form-check-label fw-bold" for="select_all_agencies2">Toutes les agences</label>
+                            </div>
+                            <hr class="my-2">
+                            {% for agency in agencies %}
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input agencies-checkbox" type="checkbox"
+                                           name="agencies" value="{{ agency.id }}"
+                                           id="agency2_{{ agency.id }}"
+                                           {% if agency.id|stringformat:"s" in selected_agencies %}checked{% endif %}>
+                                    <label class="form-check-label d-flex justify-content-between" for="agency2_{{ agency.id }}">
+                                        <span>
+                                            <span class="color-dot me-2" style="background-color: {{ agency.color }};"></span>
+                                            {{ agency.name }}
+                                        </span>
+                                        <small class="text-muted">{{ agency.member_count }} membre(s)</small>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Responsable Commercial -->
+                <div class="col-md-4 col-lg-2 mb-2">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex align-items-center justify-content-between filter-dropdown"
+                                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-tie me-1"></i>Resp. Com
+                            <small class="text-muted">({{ comm_users|length }})</small>
+                        </button>
+                        <div class="dropdown-menu p-3" style="max-height: 350px; overflow-y: auto; min-width: 280px;">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input comm-checkbox" type="checkbox" id="select_all_comm2" onclick="toggleAll2('comm')">
+                                <label class="form-check-label fw-bold" for="select_all_comm2">Tous les commerciaux</label>
+                            </div>
+                            <hr class="my-2">
+                            {% for user in comm_users %}
+                                <div class="form-check d-flex align-items-center mb-2">
+                                    <input class="form-check-input comm-checkbox" type="checkbox"
+                                           name="resp_com" value="{{ user.id }}"
+                                           id="comm2_{{ user.id }}"
+                                           {% if user.id|stringformat:"s" in selected_resp_com %}checked{% endif %}>
+                                    <label class="form-check-label d-flex align-items-center ms-2" for="comm2_{{ user.id }}">
+                                        {% if user.photo %}
+                                            <img src="{{ user.photo.url }}" class="rounded-circle me-2" style="width: 25px; height: 25px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="rounded-circle bg-secondary me-2 d-flex align-items-center justify-content-center" style="width: 25px; height: 25px;">
+                                                <i class="fas fa-user text-white" style="font-size: 0.7rem;"></i>
+                                            </div>
+                                        {% endif %}
+                                        {{ user.get_full_name|default:user.username }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Responsable CA -->
+                <div class="col-md-4 col-lg-2 mb-2">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex align-items-center justify-content-between filter-dropdown"
+                                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-cog me-1"></i>Resp. CA
+                            <small class="text-muted">({{ ca_users|length }})</small>
+                        </button>
+                        <div class="dropdown-menu p-3" style="max-height: 350px; overflow-y: auto; min-width: 280px;">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input ca-checkbox" type="checkbox" id="select_all_ca2" onclick="toggleAll2('ca')">
+                                <label class="form-check-label fw-bold" for="select_all_ca2">Tous les CA</label>
+                            </div>
+                            <hr class="my-2">
+                            {% for user in ca_users %}
+                                <div class="form-check d-flex align-items-center mb-2">
+                                    <input class="form-check-input ca-checkbox" type="checkbox"
+                                           name="resp_ca" value="{{ user.id }}"
+                                           id="ca2_{{ user.id }}"
+                                           {% if user.id|stringformat:"s" in selected_resp_ca %}checked{% endif %}>
+                                    <label class="form-check-label d-flex align-items-center ms-2" for="ca2_{{ user.id }}">
+                                        {% if user.photo %}
+                                            <img src="{{ user.photo.url }}" class="rounded-circle me-2" style="width: 25px; height: 25px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="rounded-circle bg-secondary me-2 d-flex align-items-center justify-content-center" style="width: 25px; height: 25px;">
+                                                <i class="fas fa-user text-white" style="font-size: 0.7rem;"></i>
+                                            </div>
+                                        {% endif %}
+                                        {{ user.get_full_name|default:user.username }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Responsable Prod -->
+                <div class="col-md-4 col-lg-2 mb-2">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex align-items-center justify-content-between filter-dropdown"
+                                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-hard-hat me-1"></i>Resp. Prod
+                            <small class="text-muted">({{ prod_users|length }})</small>
+                        </button>
+                        <div class="dropdown-menu p-3" style="max-height: 350px; overflow-y: auto; min-width: 280px;">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input prod-checkbox" type="checkbox" id="select_all_prod2" onclick="toggleAll2('prod')">
+                                <label class="form-check-label fw-bold" for="select_all_prod2">Tous les Prod</label>
+                            </div>
+                            <hr class="my-2">
+                            {% for user in prod_users %}
+                                <div class="form-check d-flex align-items-center mb-2">
+                                    <input class="form-check-input prod-checkbox" type="checkbox"
+                                           name="resp_prod" value="{{ user.id }}"
+                                           id="prod2_{{ user.id }}"
+                                           {% if user.id|stringformat:"s" in selected_resp_prod %}checked{% endif %}>
+                                    <label class="form-check-label d-flex align-items-center ms-2" for="prod2_{{ user.id }}">
+                                        {% if user.photo %}
+                                            <img src="{{ user.photo.url }}" class="rounded-circle me-2" style="width: 25px; height: 25px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="rounded-circle bg-secondary me-2 d-flex align-items-center justify-content-center" style="width: 25px; height: 25px;">
+                                                <i class="fas fa-user text-white" style="font-size: 0.7rem;"></i>
+                                            </div>
+                                        {% endif %}
+                                        {{ user.get_full_name|default:user.username }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- État AO (POSTE_TASKS) -->
+                <div class="col-md-4 col-lg-2 mb-2">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex align-items-center justify-content-between filter-dropdown"
+                                type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-tasks me-1"></i>État AO
+                            <small class="text-muted">({{ poste_tasks|length }})</small>
+                        </button>
+                        <div class="dropdown-menu p-3" style="max-height: 300px; overflow-y: auto; min-width: 280px;">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input etat-checkbox" type="checkbox" id="select_all_etat2" onclick="toggleAll2('etat')">
+                                <label class="form-check-label fw-bold" for="select_all_etat2">Tous les états</label>
+                            </div>
+                            <hr class="my-2">
+                            {% for value, label in poste_tasks %}
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input etat-checkbox" type="checkbox"
+                                           name="etat_ao" value="{{ value }}"
+                                           id="etat2_{{ value|slugify }}"
+                                           {% if value in selected_etat_ao %}checked{% endif %}>
+                                    <label class="form-check-label" for="etat2_{{ value|slugify }}">{{ label }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Numéro d'affaire (texte) -->
+                <div class="col-md-4 col-lg-2 mb-2">
+                    <input type="text" name="num_affaire" class="form-control" placeholder="Numéro d'affaire"
+                           value="{{ selected_num_affaire|default:'' }}">
+                </div>
+
+            </div>
+
+            <!-- 🔘 BOUTONS ACTION -->
+            <div class="d-flex justify-content-between mt-4 pt-3 border-top">
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetFilters2()">
+                    <i class="fas fa-redo me-1"></i>Réinitialiser
+                </button>
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="fas fa-filter me-1"></i>Appliquer
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<style>
+    .color-dot { 
+        width: 10px; height: 10px; display: inline-block; border-radius: 50%; vertical-align: middle; 
+    }
+    .filter-dropdown { background-color: #f8f9fa; border-color: #dee2e6; text-align: left; }
+    .filter-dropdown:hover { background-color: #e9ecef; }
+    .dropdown-menu { z-index: 1050 !important; }
+</style>
+
+<script>
+// Fonctions spécifiques à filtre_2 pour éviter les conflits
+function toggleAll2(type) {
+    const checkboxes = document.querySelectorAll(`.${type}-checkbox`);
+    const selectAll = document.getElementById(`select_all_${type}2`);
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+    updateSelectAllCheckbox2(type);
+}
+
+function resetFilters2() {
+    document.querySelectorAll('#filterForm2 input[type="checkbox"]').forEach(cb => cb.checked = false);
+    document.querySelectorAll('#filterForm2 input[type="text"]').forEach(input => input.value = '');
+    document.getElementById('filterForm2').submit();
+}
+
+function updateSelectAllCheckbox2(type) {
+    const checkboxes = document.querySelectorAll(`.${type}-checkbox`);
+    const selectAll = document.getElementById(`select_all_${type}2`);
+    if (!selectAll) return;
+
+    const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+    const anyChecked = Array.from(checkboxes).some(cb => cb.checked);
+
+    selectAll.checked = allChecked;
+    setTimeout(() => {
+        selectAll.indeterminate = anyChecked && !allChecked;
+    }, 0);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    ['agencies','comm','ca','prod','etat'].forEach(type => {
+        document.querySelectorAll(`.${type}-checkbox`).forEach(cb => {
+            cb.addEventListener('change', () => updateSelectAllCheckbox2(type));
+        });
+        updateSelectAllCheckbox2(type);
+    });
+
+    // Empêche fermeture dropdown au clic dedans
+    document.querySelectorAll('#filterForm2 .dropdown-menu').forEach(menu => {
+        menu.addEventListener('click', e => e.stopPropagation());
+    });
+
+    // Préserve autres paramètres GET
+    document.getElementById('filterForm2').addEventListener('submit', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        urlParams.forEach((value, key) => {
+            if (!['agencies','resp_com','resp_ca','resp_prod','etat_ao','num_affaire','page'].includes(key)) {
+                const input = document.createElement('input');
+                input.type = 'hidden'; input.name = key; input.value = value;
+                this.appendChild(input);
+            }
+        });
+    });
+});
+</script>

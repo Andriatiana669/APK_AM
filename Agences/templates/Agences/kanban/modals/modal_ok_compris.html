@@ -1,0 +1,20 @@
+<div class="modal fade" id="modalOkCompris{{ ao.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5>Motif du non-reçu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p><strong>Commentaire reçu de Mada :</strong></p>
+                <div class="alert alert-light border">
+                    {{ ao.commentaire_reception|default:"Aucun commentaire" }}
+                </div>
+                <p><strong>Date d'envoi précédente :</strong> {{ ao.date_envoie|date:"d/m/Y H:i"|default:"—" }}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>

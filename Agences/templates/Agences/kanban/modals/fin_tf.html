@@ -1,0 +1,49 @@
+<!-- Modal Fin Terrain France -->
+<div class="modal fade" id="modalFinTF{{ ao.id }}" tabindex="-1" aria-labelledby="modalFinTFLabel{{ ao.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'transition_etat_ao' ao.id %}" class="ajax-form">
+                {% csrf_token %}
+                <!-- Ancien modèle -->
+                <!-- <input type="hidden" name="action" value="fin_terrain_france"> -->
+
+                <!-- Nouveau modèle-->
+                <input type="hidden" name="transition_action" value="fin_terrain_france">
+
+                <div class="modal-header">
+                    <h5 class="modal-title text-warning" id="modalFinTFLabel{{ ao.id }}">
+                        <i class="fas fa-stop"></i> Terminer Terrain France – #{{ ao.num_affaire }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Date début réelle TF <span class="text-danger">*</span></label>
+                            <input type="datetime-local" name="date_debut_reelle_tf" class="form-control"
+                                   value="{{ ao.date_debut_reelle_tf|date:'Y-m-d\TH:i' }}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Date fin réelle TF <span class="text-danger">*</span></label>
+                            <input type="datetime-local" name="date_fin_reelle_tf" class="form-control"
+                                   value="{{ ao.date_fin_reelle_tf|date:'Y-m-d\TH:i' }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Commentaire Terrain France</label>
+                        <textarea name="commentaire_tf" class="form-control" rows="4">{{ ao.commentaire_tf }}</textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-forward"></i> Terminer → Traitement France
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
